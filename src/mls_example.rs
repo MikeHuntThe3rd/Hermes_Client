@@ -1,9 +1,7 @@
 use openmls::{prelude::{*,  tls_codec::*}};
-use openmls_rust_crypto::{OpenMlsRustCrypto};
-use openmls_basic_credential::SignatureKeyPair;
 
 // Define ciphersuite ...
-let ciphersuite = Ciphersuite::MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519;
+const ciphersuite:Ciphersuite = Ciphersuite::MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519;
 // ... and providers for both parties to use.
 let sasha_provider = &OpenMlsRustCrypto::default();
 let maxim_provider = &OpenMlsRustCrypto::default();
@@ -16,7 +14,7 @@ fn generate_credential_with_key(
     credential_type: CredentialType,
     signature_algorithm: SignatureScheme,
     provider: &impl OpenMlsProvider,
-) -> (CredentialWithKey, SignatureKeyPair) {
+) -> (CredentialWithKey, OpenMlsSignaturePublicKey) {
     let credential = BasicCredential::new(identity);
     let signature_keys =
         SignatureKeyPair::new(signature_algorithm)
