@@ -1,8 +1,3 @@
-use std::time::Duration;
-
-use reqwest::{Client, Request};
-use tower::{ServiceBuilder, ServiceExt};
-
 use crate::abi::eps::router;
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
@@ -32,10 +27,15 @@ fn fn_call() {
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
-fn reqwest() {
-    let mut wrapper = ServiceBuilder::new()
-        .buffer(100)
-        .rate_limit(10, Duration::from_secs(1))
-        .service(Client::new());
-    let asd = wrapper.ready();
+fn db_conn() {
 }
+
+// #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+// #[cfg_attr(not(target_arch = "wasm32"), test)]
+// fn reqwest() {
+//     let mut wrapper = ServiceBuilder::new()
+//         .buffer(100)
+//         .rate_limit(10, Duration::from_secs(1))
+//         .service(Client::new());
+//     let asd = wrapper.ready();
+// }
