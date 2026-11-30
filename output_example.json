@@ -1,5 +1,333 @@
 {
-    success: "(bool)",
-    msg : "(string) non null comment (the string can still be empty)"
-    data: "(valid json string) opeque data type for the outout content"
+  "Login": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {
+      "id": "Uuid",
+      "nickname": "String",
+      "privilage": "String",
+      "profile_picture": "Uuid"
+    }
+  },
+
+  "SignUp": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {
+      "id": "Uuid",
+      "nickname": "String",
+      "privilage": "String",
+      "profile_picture": "Uuid"
+    }
+  },
+
+  "InviteNewUser": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {
+      "jwt": "String"
+    }
+  },
+
+  "SendFriendRequest": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {}
+  },
+
+  "FriendRequests": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {
+      "cursor": "String",
+      "pages": [
+        {
+          "user_id": "Uuid",
+          "nickname": "String",
+          "profile_picture": "Uuid"
+        }
+      ]
+    }
+  },
+
+  "ManageFriendRequests": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {}
+  },
+
+  "FriendsList": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {
+      "cursor": "String",
+      "pages": [
+        {
+          "user_id": "Uuid",
+          "nickname": "String",
+          "profile_picture": "Uuid"
+        }
+      ]
+    }
+  },
+
+  "SetRelation": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {}
+  },
+
+  "RemoveRelation": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {}
+  },
+
+  "CreateDirectMessage": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {}
+  },
+
+  "DirectMessageInvites": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {
+      "cursor": "String",
+      "pages": [
+        {
+          "id": "Uuid",
+          "direct_message_id": "Uuid",
+          "recipient": "Uuid"
+        }
+      ]
+    }
+  },
+
+  "ManageDirectMessageInvites": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {}
+  },
+
+  "DirectMessages": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {
+      "cursor": "String",
+      "pages": [
+        {
+          "id": 1,
+          "user_a": "Uuid",
+          "user_b": "Uuid"
+        }
+      ]
+    }
+  },
+
+  "RemoveDirectMessage": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {}
+  },
+
+  "CreateMessage": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {}
+  },
+
+  "Messages": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {
+      "cursor": "String",
+      "pages": [
+        {
+          "id": 1,
+          "message": "string",
+          "file_ids": ["Uuid"],
+          "dm_id": "Uuid",
+          "user_id": "Uuid"
+        }
+      ]
+    }
+  },
+
+  "EditMessage": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {}
+  },
+
+  "GuildInvite": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {}
+  },
+
+  "GuildInvites": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {
+      "cursor": "String",
+      "pages": [
+        {
+          "id": "Uuid",
+          "guild_id": "Uuid",
+          "recipient": "Uuid",
+          "rank": "User"
+        }
+      ]
+    }
+  },
+
+  "ManageGuildInvites": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {}
+  },
+
+  "CreateGuild": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {}
+  },
+
+  "Guilds": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {
+      "cursor": "String",
+      "pages": [
+        {
+          "id": "Uuid",
+          "name": "string",
+          "group_picture": "Uuid"
+        }
+      ]
+    }
+  },
+
+  "UpdateGuild": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {}
+  },
+
+  "RemoveGuild": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {}
+  },
+
+  "GuildMembers": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {
+      "cursor": "String",
+      "pages": [
+        {
+          "user_id": "Uuid",
+          "nickname": "string",
+          "profile_picture": "Uuid",
+          "rank": "User"
+        }
+      ]
+    }
+  },
+
+  "RemoveGuildMember": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {}
+  },
+
+  "CreateChannel": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {}
+  },
+
+  "Channels": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {
+      "cursor": "String",
+      "pages": [
+        {
+          "id": "Uuid",
+          "name": "string",
+          "category": "string"
+        }
+      ]
+    }
+  },
+
+  "UpdateChannel": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {}
+  },
+
+  "RemoveChannel": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {}
+  },
+
+  "CreateGuildMessage": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {}
+  },
+
+  "GuildMessages": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {
+      "cursor": "String",
+      "pages": [
+        {
+          "id": 1,
+          "message": "string",
+          "file_ids": ["Uuid"],
+          "channel_id": "Uuid",
+          "user_id": "Uuid"
+        }
+      ]
+    }
+  },
+
+  "UpdateGuildMessage": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {}
+  },
+
+  "UserUpdate": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {}
+  },
+
+  "RemoveUser": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {}
+  },
+
+  "UploadObject": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": {
+      "id": "Uuid"
+    }
+  },
+
+  "PullObject": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": "string"
+  }
 }
