@@ -1,1 +1,1 @@
-DROP TABLE notes;
+DROP TABLE test_table;

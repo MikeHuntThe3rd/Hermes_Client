@@ -1,7 +1,7 @@
-
+// @generated automatically by Diesel CLI.
 
 diesel::table! {
-     notes (id) {
+    test_table (id) {
         id -> Integer,
         body -> Text,
     }
