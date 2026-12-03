@@ -1,39 +1,116 @@
+use std::{collections::HashMap, sync::Arc};
+
+use dashmap::DashMap;
 use reqwest::Client;
-use tokio::{runtime::Builder, sync::mpsc};
+use tokio::sync::{Mutex, mpsc};
+use uuid::Uuid;
+
+use crate::responses::errors::InternalError;
 
 #[derive(Clone)]
 pub struct RLClient {
-    client: reqwest::Client,
-    interval: web_time::Duration
+    request_sender: mpsc::Sender<(Uuid, reqwest::Request)>,
+    store: Arc<DashMap<Uuid, Result<reqwest::Response, InternalError>>>,
 }
 
 impl RLClient {
     pub fn new() -> Self {
-        let (request_sender, request_reciever) = mpsc::channel::<reqwest::Request>(100);
-        let (response_sender, response_reciever) = mpsc::channel::<reqwest::Response>(100);
+        let (request_sender, request_receiver) = mpsc::channel::<(Uuid, reqwest::Request)>(100);
 
-        //TODO: rewrite the runtime to be wasm compatible
-        let rt = Builder::new_current_thread().build().unwrap();
-
-        rt.spawn(async move {
-            let client = Client::new();
-
-            let mut internal_reciever = request_reciever;
-            let internal_sender = response_sender;
-
-            while let Some(request) = internal_reciever.recv().await {
-                let pin = wasmtimer::tokio::sleep(web_time::Duration::from_millis(100));
-
-                let response = client.execute(request).await.unwrap();
-                internal_sender.send(response).await.ok();
-
-                pin.await;
-            }
-        });
+        let store = Arc::new(DashMap::with_capacity(100));
+        Self::spawn(Self::request_runner_loop(
+            request_receiver,
+            Arc::clone(&store),
+        ));
 
         return Self {
-            client: Client::new(),
-            interval: web_time::Duration::from_millis(100)
+            request_sender,
+            store,
         };
+    }
+
+    pub async fn send(&self, request: reqwest::Request) -> Result<Uuid, InternalError> {
+        let key = Uuid::new_v4();
+        self.request_sender
+            .send((key.clone(), request))
+            .await
+            .map_err(|_| InternalError::ReqwestSendError)?;
+
+        return Ok(key);
+    }
+
+    pub async fn recv(&mut self, key: Uuid) -> Result<reqwest::Response, InternalError> {
+        #[cfg(not(target_arch = "wasm32"))]
+        use tokio::time::{sleep, timeout};
+        #[cfg(target_arch = "wasm32")]
+        use wasmtimer::tokio::{sleep, timeout};
+
+        let response = timeout(web_time::Duration::from_secs(2), async {
+            loop {
+                if let Some(resp) = self.store.remove(&key) {
+                    return resp.1;
+                }
+
+                sleep(web_time::Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .map_err(|_| InternalError::ReqwestResponseNotFound)?;
+
+        return response;
+    }
+
+    pub async fn exec(
+        &mut self,
+        request: reqwest::Request,
+    ) -> Result<reqwest::Response, InternalError> {
+        let key = self.send(request).await?;
+
+        let respone = self.recv(key).await?;
+
+        return Ok(respone);
+    }
+
+    async fn request_runner_loop(
+        mut receiver: mpsc::Receiver<(Uuid, reqwest::Request)>,
+        store: Arc<DashMap<Uuid, Result<reqwest::Response, InternalError>>>,
+    ) {
+        #[cfg(not(target_arch = "wasm32"))]
+        use tokio::time::sleep;
+        #[cfg(target_arch = "wasm32")]
+        use wasmtimer::tokio::sleep;
+
+        let client = Client::new();
+
+        while let Some(request) = receiver.recv().await {
+            let pin = sleep(web_time::Duration::from_millis(100));
+
+            let response = client
+                .execute(request.1)
+                .await
+                .map_err(|_| InternalError::ReqwestSendError);
+            store.insert(request.0, response);
+
+            pin.await;
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn spawn<F>(future: F)
+    where
+        F: Future + Send + 'static,
+        F::Output: Send + 'static,
+    {
+        use crate::types::TRT;
+
+        TRT.spawn(future);
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn spawn<F>(future: F)
+    where
+        F: Future<Output = ()> + 'static,
+    {
+        wasm_bindgen_futures::spawn_local(future);
     }
 }

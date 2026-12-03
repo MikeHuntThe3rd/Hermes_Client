@@ -1,6 +1,9 @@
-use crate::abi::eps::router;
+use std::str::FromStr;
+
+use crate::{abi::eps::router, https_client::RLClient};
 use diesel::{Connection, ExpressionMethods, QueryDsl, RunQueryDsl, SqliteConnection};
 use diesel_migrations::{EmbeddedMigrations, MigrationHarness, embed_migrations};
+use reqwest::{Method, Request, StatusCode, Url};
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
@@ -68,11 +71,20 @@ fn db_ops() {
         .expect("deletion must succeed");
 }
 
-// #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
-// #[cfg_attr(not(target_arch = "wasm32"), test)]
-// fn reqwest() {
-//     let wrapper = ServiceBuilder::new()
-//         .buffer(100)
-//         .rate_limit(10, Duration::from_secs(1))
-//         .service(Client::new());
-// }
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[cfg_attr(not(target_arch = "wasm32"), tokio::test)]
+async fn reqwest() {
+    let mut client_instance = RLClient::new();
+
+    let get_req = Request::new(
+        Method::GET,
+        Url::from_str("https://www.google.com/").unwrap(),
+    );
+
+    let resp = client_instance
+        .exec(get_req)
+        .await
+        .expect("request must succeed");
+
+    assert_eq!(resp.status(), StatusCode::OK);
+}

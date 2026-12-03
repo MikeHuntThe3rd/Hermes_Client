@@ -1,8 +1,12 @@
 use crate::responses::envelope::ResponseEnvelope;
 
+#[derive(Debug)]
 pub enum InternalError {
     FnNotFound,
     ConversionError,
+    ReqwestReceiveError,
+    ReqwestSendError,
+    ReqwestResponseNotFound,
 }
 
 impl<K> From<InternalError> for Result<K, String> {
@@ -25,6 +29,18 @@ impl From<InternalError> for String {
             }
             InternalError::ConversionError => {
                 resp_obj.msg = String::from("an error occured during data conversion");
+            }
+
+            InternalError::ReqwestSendError => {
+                resp_obj.msg =
+                    String::from("an error occured during reqwest's https send operation");
+            }
+            InternalError::ReqwestReceiveError => {
+                resp_obj.msg =
+                    String::from("an error occured during reqwest's https receive operation");
+            }
+            InternalError::ReqwestResponseNotFound => {
+                resp_obj.msg = String::from("a provied key wasnt found in the response store");
             }
         }
 
