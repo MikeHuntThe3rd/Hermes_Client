@@ -3,9 +3,12 @@ use crate::responses::envelope::ResponseEnvelope;
 #[derive(Debug)]
 pub enum InternalError {
     FnNotFound,
+    ResultNotFound,
     ConversionError,
     ReqwestReceiveError,
     ReqwestSendError,
+    ReqwestPollingTimeout,
+    ReqwestInputBufferFull,
     ReqwestResponseNotFound,
 }
 
@@ -42,14 +45,19 @@ impl From<InternalError> for String {
             InternalError::ReqwestResponseNotFound => {
                 resp_obj.msg = String::from("a provied key wasnt found in the response store");
             }
+            InternalError::ReqwestInputBufferFull => {
+                resp_obj.msg = String::from(
+                    "sending the https request faild because the input buffer of the client is full",
+                );
+            }
+            InternalError::ReqwestPollingTimeout => {
+                resp_obj.msg = String::from("polling the output buffer timed out");
+            }
+            InternalError::ResultNotFound => {
+                resp_obj.msg = String::from("there was no result found for this key");
+            }
         }
 
-        let resp_str = if let Some(resp) = serde_json::to_string(&resp_obj).ok() {
-            resp
-        } else {
-            String::from("serialization faliure")
-        };
-
-        return resp_str;
+        return resp_obj.into();
     }
 }

@@ -1,15 +1,11 @@
 #![allow(warnings)]
 
 use core::alloc;
+use dashmap::DashMap;
 use serde::{Deserialize, Serialize};
-#[cfg(not(target_arch = "wasm32"))]
 use std::sync::LazyLock;
-#[cfg(not(target_arch = "wasm32"))]
-use tokio::runtime::Runtime;
 
-#[cfg(not(target_arch = "wasm32"))]
-pub static TRT: LazyLock<Runtime> =
-    LazyLock::new(|| Runtime::new().expect("the tokio runtime must run on native"));
+pub static GLOBAL_STORE: LazyLock<DashMap<u64, String>> = LazyLock::new(|| DashMap::new());
 
 #[repr(C)]
 pub struct InternalStringBuffer {
@@ -21,4 +17,10 @@ pub struct InternalStringBuffer {
 pub struct YamlObject {
     pub FunctionName: String,
     pub Params: String,
+}
+
+pub struct RawResponse {
+    pub status: http::StatusCode,
+    pub headers: http::HeaderMap,
+    pub body: Option<bytes::Bytes>,
 }

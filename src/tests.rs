@@ -1,31 +1,22 @@
-use std::str::FromStr;
+use std::{str::FromStr, sync::LazyLock};
 
-use crate::{abi::eps::router, https_client::RLClient};
+use crate::{abi::routing::route, https_client::HTTPS_CLIENT, responses::errors::InternalError};
 use diesel::{Connection, ExpressionMethods, QueryDsl, RunQueryDsl, SqliteConnection};
 use diesel_migrations::{EmbeddedMigrations, MigrationHarness, embed_migrations};
 use reqwest::{Method, Request, StatusCode, Url};
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
-#[cfg_attr(not(target_arch = "wasm32"), test)]
-fn fn_call() {
-    use crate::responses::envelope::ResponseEnvelope;
-
-    let input = String::from("sup");
-    let expected_resp_obj = serde_json::to_string(&ResponseEnvelope::<()> {
-        success: false,
-        msg: String::from("an error occured during data conversion"),
-        data: None,
-    })
-    .expect("the expected envelope must be able to serialize");
-
-    let output = router(input);
+#[cfg_attr(not(target_arch = "wasm32"), tokio::test)]
+async fn fn_call() {
+    let output = route(String::from("")).await;
 
     match output {
         Ok(k) => {
             assert_eq!(k, String::from(""))
         }
         Err(e) => {
-            assert_eq!(e, expected_resp_obj)
+            let res: String = InternalError::ConversionError.into();
+            assert_eq!(e, res)
         }
     }
 }
@@ -74,7 +65,9 @@ fn db_ops() {
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), tokio::test)]
 async fn reqwest() {
-    let mut client_instance = RLClient::new();
+    LazyLock::force(&HTTPS_CLIENT);
+
+    let mut client_instance = HTTPS_CLIENT.clone();
 
     let get_req = Request::new(
         Method::GET,
@@ -86,5 +79,5 @@ async fn reqwest() {
         .await
         .expect("request must succeed");
 
-    assert_eq!(resp.status(), StatusCode::OK);
+    assert_eq!(resp.status, StatusCode::OK);
 }

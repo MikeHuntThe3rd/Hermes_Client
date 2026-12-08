@@ -1,4 +1,16 @@
 {
+  "Initialize": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": null
+  },
+
+  "Shutdown": {
+    "success": "(bool)",
+    "msg": "(string) non null comment (the string can still be empty)",
+    "data": null
+  },
+
   "Login": {
     "success": "(bool)",
     "msg": "(string) non null comment (the string can still be empty)",

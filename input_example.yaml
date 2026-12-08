@@ -1,3 +1,11 @@
+Initialize:
+  - FunctionName: "Initalize"
+  - Parameters:
+
+Shutdown:
+  - FunctionName: "Shutdown"
+  - Parameters:
+
 Login:
   - FunctionName: "Login"
   - Parameters:
