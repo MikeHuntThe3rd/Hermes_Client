@@ -1,0 +1,5 @@
+CREATE TABLE users (
+  id TEXT PRIMARY KEY NOT NULL,
+  nickname TEXT NOT NULL,
+  pfp TEXT
+);

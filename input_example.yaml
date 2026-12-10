@@ -1,5 +1,5 @@
-Initialize:
-  - FunctionName: "Initalize"
+Setup:
+  - FunctionName: "Setup"
   - Parameters:
 
 Shutdown:

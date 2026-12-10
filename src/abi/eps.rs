@@ -1,20 +1,37 @@
+use diesel::{Connection, RunQueryDsl, SqliteConnection};
+use diesel_migrations::MigrationHarness;
 use getrandom::u64;
-use tokio::sync::mpsc;
+use tokio::sync::{Mutex, mpsc};
 
 use crate::{
     abi::routing::router,
     async_runtime::{CALL_SENDER, spawn},
     responses::errors::InternalError,
-    types::{GLOBAL_STORE, InternalStringBuffer},
+    types::{GLOBAL_STORE, InternalStringBuffer, MIGRATIONS},
 };
 use core::slice;
-use std::panic::catch_unwind;
+use std::{panic::catch_unwind, sync::Arc};
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn init() -> u64 {
     let (sender, receiver) = mpsc::channel::<(u64, String)>(1000);
 
-    spawn(router(receiver));
+    let mut sqlite_conn: SqliteConnection = match SqliteConnection::establish("file:prod.db") {
+        Ok(k) => k,
+        Err(_) => {
+            return 0;
+        }
+    };
+
+    if let Err(_) = diesel::sql_query("PRAGMA foreign_keys = ON;").execute(&mut sqlite_conn) {
+        return 0;
+    }
+
+    if let Err(_) = sqlite_conn.run_pending_migrations(MIGRATIONS) {
+        return 0;
+    }
+
+    spawn(router(receiver, Arc::new(Mutex::new(sqlite_conn))));
 
     match CALL_SENDER.set(sender) {
         Err(_) => {

@@ -1,0 +1,5 @@
+CREATE TABLE guilds (
+  id TEXT PRIMARY KEY NOT NULL,
+  name TEXT NOT NULL,
+  gp TEXT
+);

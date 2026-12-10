@@ -26,7 +26,6 @@ where
                       "success": false,
                       "msg": "envelope failed to serialize",
                       "data": null,
-                      
                     }"#,
                 );
             }

@@ -1,0 +1,6 @@
+CREATE TABLE dm_invites (
+  id TEXT PRIMARY KEY NOT NULL,
+  dm_id TEXT NOT NULL REFERENCES dms(id) ON DELETE CASCADE,
+  recipient TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  UNIQUE (dm_id, recipient)
+);

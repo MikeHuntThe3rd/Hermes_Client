@@ -1,0 +1,6 @@
+CREATE TABLE guild_messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  channel_id TEXT NOT NULL REFERENCES channels(id) ON DELETE CASCADE,
+  message TEXT,
+  user_id TEXT REFERENCES users(id) ON DELETE SET NULL
+);
