@@ -1,3 +1,6 @@
+use core::error;
+use std::fmt::Display;
+
 use crate::responses::envelope::ResponseEnvelope;
 
 #[derive(Debug)]
@@ -10,6 +13,7 @@ pub enum InternalError {
     ReqwestPollingTimeout,
     ReqwestInputBufferFull,
     ReqwestResponseNotFound,
+    SqliteExecuteError,
 }
 
 impl<K> From<InternalError> for Result<K, String> {
@@ -17,6 +21,14 @@ impl<K> From<InternalError> for Result<K, String> {
         Err(value.into())
     }
 }
+
+impl Display for InternalError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.to_string())
+    }
+}
+
+impl error::Error for InternalError {}
 
 impl From<InternalError> for String {
     fn from(value: InternalError) -> Self {
@@ -55,6 +67,9 @@ impl From<InternalError> for String {
             }
             InternalError::ResultNotFound => {
                 resp_obj.msg = String::from("there was no result found for this key");
+            }
+            InternalError::SqliteExecuteError => {
+                resp_obj.msg = String::from("sqlite failed to execute an internal query");
             }
         }
 

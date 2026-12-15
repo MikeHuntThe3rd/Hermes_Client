@@ -1,0 +1,417 @@
+use std::ops::DerefMut;
+
+use diesel::{
+    ExpressionMethods, OptionalExtension, RunQueryDsl, insert_into,
+    query_dsl::methods::{FilterDsl, SelectDsl},
+};
+use openmls_traits::storage::{StorageProvider, traits::ProposalRef};
+
+use crate::{mls::types::DataType, responses::errors::InternalError, types::Conn};
+
+macro_rules! json_bytes {
+    ($v:expr) => {
+        serde_json::to_vec($v)
+            .map_err(|_| InternalError::ConversionError)?
+            .as_slice()
+    };
+}
+
+macro_rules! from_bytes {
+    ($v:expr) => {
+        serde_json::from_slice(&$v).map_err(|_| InternalError::ConversionError)
+    };
+}
+
+macro_rules! generic_insert {
+    ($self:expr, $target:ident, { $($col:ident => $val:expr),+ $(,)?}) => {{
+        use crate::db::macros::$target;
+
+        insert_into($target::table)
+            .values(($target::provider_version.eq(VERSION as i32),
+                    $($target::$col.eq($val)),+))
+            .execute($self.connection.blocking_lock().deref_mut())
+            .map_err(|_| InternalError::SqliteExecuteError)?;
+        Ok(())
+    }};
+}
+
+macro_rules! group_data_insert {
+    ($self:expr, $enum:expr, { $($col:ident => $val:expr),+ $(,)?}) => {{
+        use crate::db::macros::openmls_group_data;
+
+        insert_into(openmls_group_data::table)
+            .values((openmls_group_data::provider_version.eq(VERSION as i32),
+                    openmls_group_data::data_type.eq($enum),
+                    $(openmls_group_data::$col.eq(json_bytes!($val))),+))
+            .execute($self.connection.blocking_lock().deref_mut())
+            .map_err(|_| InternalError::SqliteExecuteError)?;
+        Ok(())
+    }};
+}
+
+macro_rules! generic_select {
+    ($self:expr, $target:ident, $col:ident, $rt:ty, { $($filter:ident => $fval:expr),+ }) => {{
+        use crate::db::macros::$target;
+
+        let data = $target::table
+            .select($target::$col)
+            $(.filter($target::$filter.eq(json_bytes!($fval))))+
+            .load::<Vec<u8>>($self.connection.blocking_lock().deref_mut())
+            .map_err(|_| InternalError::SqliteExecuteError)?;
+
+        let result = data
+            .into_iter()
+            .map(|val| {
+                serde_json::from_slice(&val).map_err(|_| InternalError::ConversionError)
+            })
+            .collect::<Result<Vec<$rt>, InternalError>>()?;
+
+        return Ok(result);
+    }};
+}
+
+macro_rules! group_data_select {
+    ($self:expr, $gid:expr, $data_type:expr) => {{
+        use crate::db::macros::openmls_group_data;
+
+        let result = openmls_group_data::table
+            .select(openmls_group_data::group_data)
+            .filter(openmls_group_data::group_id.eq(json_bytes!($gid)))
+            .filter(openmls_group_data::data_type.eq($data_type))
+            .first::<Vec<u8>>($self.connection.blocking_lock().deref_mut())
+            .optional()
+            .map_err(|_| InternalError::SqliteExecuteError)?;
+
+        return match result {
+            Some(s) => Ok(Some(from_bytes!(s)?)),
+            None => Ok(None),
+        };
+    }};
+}
+
+pub struct MlsStorage {
+    connection: Conn,
+}
+
+impl MlsStorage {
+    fn new(conn: Conn) -> MlsStorage {
+        return MlsStorage { connection: conn };
+    }
+}
+
+impl<const VERSION: u16> StorageProvider<VERSION> for MlsStorage {
+    type Error = InternalError;
+
+    fn write_mls_join_config<
+        GroupId: openmls_traits::storage::traits::GroupId<VERSION>,
+        MlsGroupJoinConfig: openmls_traits::storage::traits::MlsGroupJoinConfig<VERSION>,
+    >(
+        &self,
+        group_id: &GroupId,
+        config: &MlsGroupJoinConfig,
+    ) -> Result<(), Self::Error> {
+        group_data_insert!(self, DataType::join_group_config, {
+            group_id => group_id,
+            group_data => config
+        })
+    }
+
+    fn append_own_leaf_node<
+        GroupId: openmls_traits::storage::traits::GroupId<VERSION>,
+        LeafNode: openmls_traits::storage::traits::LeafNode<VERSION>,
+    >(
+        &self,
+        group_id: &GroupId,
+        leaf_node: &LeafNode,
+    ) -> Result<(), Self::Error> {
+        generic_insert!(self, openmls_own_leaf_nodes, {
+            group_id => json_bytes!(group_id),
+            leaf_node => json_bytes!(leaf_node)
+        })
+    }
+
+    fn queue_proposal<
+        GroupId: openmls_traits::storage::traits::GroupId<VERSION>,
+        ProposalRef: openmls_traits::storage::traits::ProposalRef<VERSION>,
+        QueuedProposal: openmls_traits::storage::traits::QueuedProposal<VERSION>,
+    >(
+        &self,
+        group_id: &GroupId,
+        proposal_ref: &ProposalRef,
+        proposal: &QueuedProposal,
+    ) -> Result<(), Self::Error> {
+        generic_insert!(self, openmls_proposals, {
+            group_id => json_bytes!(group_id),
+            proposal_ref => json_bytes!(proposal_ref),
+            proposal => json_bytes!(proposal)
+        })
+    }
+
+    fn write_tree<
+        GroupId: openmls_traits::storage::traits::GroupId<VERSION>,
+        TreeSync: openmls_traits::storage::traits::TreeSync<VERSION>,
+    >(
+        &self,
+        group_id: &GroupId,
+        tree: &TreeSync,
+    ) -> Result<(), Self::Error> {
+        group_data_insert!(self, DataType::tree, {
+            group_id => group_id,
+            group_data => tree
+        })
+    }
+
+    fn write_interim_transcript_hash<
+        GroupId: openmls_traits::storage::traits::GroupId<VERSION>,
+        InterimTranscriptHash: openmls_traits::storage::traits::InterimTranscriptHash<VERSION>,
+    >(
+        &self,
+        group_id: &GroupId,
+        interim_transcript_hash: &InterimTranscriptHash,
+    ) -> Result<(), Self::Error> {
+        group_data_insert!(self, DataType::interim_transcript_hash, {
+            group_id => group_id,
+            group_data => interim_transcript_hash
+        })
+    }
+
+    fn write_context<
+        GroupId: openmls_traits::storage::traits::GroupId<VERSION>,
+        GroupContext: openmls_traits::storage::traits::GroupContext<VERSION>,
+    >(
+        &self,
+        group_id: &GroupId,
+        group_context: &GroupContext,
+    ) -> Result<(), Self::Error> {
+        group_data_insert!(self, DataType::context, {
+            group_id => group_id,
+            group_data => group_context
+        })
+    }
+
+    fn write_confirmation_tag<
+        GroupId: openmls_traits::storage::traits::GroupId<VERSION>,
+        ConfirmationTag: openmls_traits::storage::traits::ConfirmationTag<VERSION>,
+    >(
+        &self,
+        group_id: &GroupId,
+        confirmation_tag: &ConfirmationTag,
+    ) -> Result<(), Self::Error> {
+        group_data_insert!(self, DataType::confirmation_tag, {
+            group_id => group_id,
+            group_data => confirmation_tag
+        })
+    }
+
+    fn write_group_state<
+        GroupState: openmls_traits::storage::traits::GroupState<VERSION>,
+        GroupId: openmls_traits::storage::traits::GroupId<VERSION>,
+    >(
+        &self,
+        group_id: &GroupId,
+        group_state: &GroupState,
+    ) -> Result<(), Self::Error> {
+        group_data_insert!(self, DataType::group_state, {
+            group_id => group_id,
+            group_data => group_state
+        })
+    }
+
+    fn write_message_secrets<
+        GroupId: openmls_traits::storage::traits::GroupId<VERSION>,
+        MessageSecrets: openmls_traits::storage::traits::MessageSecrets<VERSION>,
+    >(
+        &self,
+        group_id: &GroupId,
+        message_secrets: &MessageSecrets,
+    ) -> Result<(), Self::Error> {
+        group_data_insert!(self, DataType::message_secrets, {
+            group_id => group_id,
+            group_data => message_secrets
+        })
+    }
+
+    fn write_resumption_psk_store<
+        GroupId: openmls_traits::storage::traits::GroupId<VERSION>,
+        ResumptionPskStore: openmls_traits::storage::traits::ResumptionPskStore<VERSION>,
+    >(
+        &self,
+        group_id: &GroupId,
+        resumption_psk_store: &ResumptionPskStore,
+    ) -> Result<(), Self::Error> {
+        group_data_insert!(self, DataType::resumption_psk_store, {
+            group_id => group_id,
+            group_data => resumption_psk_store
+        })
+    }
+
+    fn write_own_leaf_index<
+        GroupId: openmls_traits::storage::traits::GroupId<VERSION>,
+        LeafNodeIndex: openmls_traits::storage::traits::LeafNodeIndex<VERSION>,
+    >(
+        &self,
+        group_id: &GroupId,
+        own_leaf_index: &LeafNodeIndex,
+    ) -> Result<(), Self::Error> {
+        group_data_insert!(self, DataType::own_leaf_index, {
+            group_id => group_id,
+            group_data => own_leaf_index
+        })
+    }
+
+    fn write_group_epoch_secrets<
+        GroupId: openmls_traits::storage::traits::GroupId<VERSION>,
+        GroupEpochSecrets: openmls_traits::storage::traits::GroupEpochSecrets<VERSION>,
+    >(
+        &self,
+        group_id: &GroupId,
+        group_epoch_secrets: &GroupEpochSecrets,
+    ) -> Result<(), Self::Error> {
+        group_data_insert!(self, DataType::group_epoch_secrets, {
+            group_id => group_id,
+            group_data => group_epoch_secrets
+        })
+    }
+
+    fn write_signature_key_pair<
+        SignaturePublicKey: openmls_traits::storage::traits::SignaturePublicKey<VERSION>,
+        SignatureKeyPair: openmls_traits::storage::traits::SignatureKeyPair<VERSION>,
+    >(
+        &self,
+        public_key: &SignaturePublicKey,
+        signature_key_pair: &SignatureKeyPair,
+    ) -> Result<(), Self::Error> {
+        generic_insert!(self, openmls_signature_keys, {
+            public_key => json_bytes!(public_key),
+            signature_key => json_bytes!(signature_key_pair)
+        })
+    }
+
+    fn write_encryption_key_pair<
+        EncryptionKey: openmls_traits::storage::traits::EncryptionKey<VERSION>,
+        HpkeKeyPair: openmls_traits::storage::traits::HpkeKeyPair<VERSION>,
+    >(
+        &self,
+        public_key: &EncryptionKey,
+        key_pair: &HpkeKeyPair,
+    ) -> Result<(), Self::Error> {
+        generic_insert!(self, openmls_encryption_keys, {
+            public_key =>  json_bytes!(public_key),
+            key_pair => json_bytes!(key_pair)
+        })
+    }
+
+    fn write_encryption_epoch_key_pairs<
+        GroupId: openmls_traits::storage::traits::GroupId<VERSION>,
+        EpochKey: openmls_traits::storage::traits::EpochKey<VERSION>,
+        HpkeKeyPair: openmls_traits::storage::traits::HpkeKeyPair<VERSION>,
+    >(
+        &self,
+        group_id: &GroupId,
+        epoch: &EpochKey,
+        leaf_index: u32,
+        key_pairs: &[HpkeKeyPair],
+    ) -> Result<(), Self::Error> {
+        generic_insert!(self, openmls_epoch_keys_pairs, {
+            group_id =>  json_bytes!(group_id),
+            epoch_id =>  json_bytes!(epoch),
+            leaf_index => leaf_index as i32,
+            key_pairs => json_bytes!(key_pairs)
+        })
+    }
+
+    fn write_key_package<
+        HashReference: openmls_traits::storage::traits::HashReference<VERSION>,
+        KeyPackage: openmls_traits::storage::traits::KeyPackage<VERSION>,
+    >(
+        &self,
+        hash_ref: &HashReference,
+        key_package: &KeyPackage,
+    ) -> Result<(), Self::Error> {
+        generic_insert!(self, openmls_key_packages, {
+            key_package_ref => json_bytes!(hash_ref),
+            key_package => json_bytes!(key_package)
+        })
+    }
+
+    fn write_psk<
+        PskId: openmls_traits::storage::traits::PskId<VERSION>,
+        PskBundle: openmls_traits::storage::traits::PskBundle<VERSION>,
+    >(
+        &self,
+        psk_id: &PskId,
+        psk: &PskBundle,
+    ) -> Result<(), Self::Error> {
+        generic_insert!(self, openmls_psks, {
+            psk_id => json_bytes!(psk_id),
+            psk_bundle => json_bytes!(psk)
+        })
+    }
+
+    fn mls_group_join_config<
+        GroupId: openmls_traits::storage::traits::GroupId<VERSION>,
+        MlsGroupJoinConfig: openmls_traits::storage::traits::MlsGroupJoinConfig<VERSION>,
+    >(
+        &self,
+        group_id: &GroupId,
+    ) -> Result<Option<MlsGroupJoinConfig>, Self::Error> {
+        group_data_select!(self, group_id, DataType::join_group_config)
+    }
+
+    fn own_leaf_nodes<
+        GroupId: openmls_traits::storage::traits::GroupId<VERSION>,
+        LeafNode: openmls_traits::storage::traits::LeafNode<VERSION>,
+    >(
+        &self,
+        group_id: &GroupId,
+    ) -> Result<Vec<LeafNode>, Self::Error> {
+        generic_select!(self, openmls_own_leaf_nodes, leaf_node, LeafNode, {
+            group_id => group_id
+        })
+    }
+    fn queued_proposal_refs<
+        GroupId: openmls_traits::storage::traits::GroupId<VERSION>,
+        ProposalRef: openmls_traits::storage::traits::ProposalRef<VERSION>,
+    >(
+        &self,
+        group_id: &GroupId,
+    ) -> Result<Vec<ProposalRef>, Self::Error> {
+        generic_select!(self, openmls_proposals, proposal_ref, ProposalRef, {
+            group_id => group_id
+        })
+    }
+
+    fn queued_proposals<
+        GroupId: openmls_traits::storage::traits::GroupId<VERSION>,
+        ProposalRef: openmls_traits::storage::traits::ProposalRef<VERSION>,
+        QueuedProposal: openmls_traits::storage::traits::QueuedProposal<VERSION>,
+    >(
+        &self,
+        group_id: &GroupId,
+    ) -> Result<Vec<(ProposalRef, QueuedProposal)>, Self::Error> {
+        use crate::db::macros::openmls_proposals;
+
+        let data = openmls_proposals::table
+            .select((openmls_proposals::proposal_ref, openmls_proposals::proposal))
+            .filter(openmls_proposals::group_id.eq(json_bytes!(group_id)))
+            .load::<(Vec<u8>, Vec<u8>)>(self.connection.blocking_lock().deref_mut())
+            .map_err(|_| InternalError::SqliteExecuteError)?;
+
+        let result: Vec<(ProposalRef, QueuedProposal)> = data
+            .into_iter()
+            .map(|val| Ok::<_, InternalError>((from_bytes!(val.0)?, from_bytes!(val.1)?)))
+            .collect::<Result<Vec<_>, InternalError>>()?;
+
+        return Ok(result);
+    }
+
+    fn tree<
+        GroupId: openmls_traits::storage::traits::GroupId<VERSION>,
+        TreeSync: openmls_traits::storage::traits::TreeSync<VERSION>,
+    >(
+        &self,
+        group_id: &GroupId,
+    ) -> Result<Option<TreeSync>, Self::Error> {
+        group_data_select!(self, group_id, DataType::tree)
+    }
+}

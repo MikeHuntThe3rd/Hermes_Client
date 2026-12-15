@@ -19,7 +19,7 @@ diesel::table! {
 
 diesel::table! {
     dm_messages (id) {
-        id -> Nullable<Integer>,
+        id -> Integer,
         dm_id -> Text,
         message -> Nullable<Text>,
         user_id -> Nullable<Text>,
@@ -53,7 +53,7 @@ diesel::table! {
 
 diesel::table! {
     guild_messages (id) {
-        id -> Nullable<Integer>,
+        id -> Integer,
         channel_id -> Text,
         message -> Nullable<Text>,
         user_id -> Nullable<Text>,
