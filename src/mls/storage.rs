@@ -8,7 +8,7 @@ use openmls_traits::storage::{StorageProvider, traits::ProposalRef};
 
 use crate::{mls::types::DataType, responses::errors::InternalError, types::Conn};
 
-macro_rules! json_bytes {
+macro_rules! to_bytes {
     ($v:expr) => {
         serde_json::to_vec($v)
             .map_err(|_| InternalError::ConversionError)?
@@ -42,7 +42,7 @@ macro_rules! group_data_insert {
         insert_into(openmls_group_data::table)
             .values((openmls_group_data::provider_version.eq(VERSION as i32),
                     openmls_group_data::data_type.eq($enum),
-                    $(openmls_group_data::$col.eq(json_bytes!($val))),+))
+                    $(openmls_group_data::$col.eq(to_bytes!($val))),+))
             .execute($self.connection.blocking_lock().deref_mut())
             .map_err(|_| InternalError::SqliteExecuteError)?;
         Ok(())
@@ -55,7 +55,7 @@ macro_rules! generic_select {
 
         let data = $target::table
             .select($target::$col)
-            $(.filter($target::$filter.eq(json_bytes!($fval))))+
+            $(.filter($target::$filter.eq($fval)))+
             .load::<Vec<u8>>($self.connection.blocking_lock().deref_mut())
             .map_err(|_| InternalError::SqliteExecuteError)?;
 
@@ -76,7 +76,7 @@ macro_rules! group_data_select {
 
         let result = openmls_group_data::table
             .select(openmls_group_data::group_data)
-            .filter(openmls_group_data::group_id.eq(json_bytes!($gid)))
+            .filter(openmls_group_data::group_id.eq(to_bytes!($gid)))
             .filter(openmls_group_data::data_type.eq($data_type))
             .first::<Vec<u8>>($self.connection.blocking_lock().deref_mut())
             .optional()
@@ -125,8 +125,8 @@ impl<const VERSION: u16> StorageProvider<VERSION> for MlsStorage {
         leaf_node: &LeafNode,
     ) -> Result<(), Self::Error> {
         generic_insert!(self, openmls_own_leaf_nodes, {
-            group_id => json_bytes!(group_id),
-            leaf_node => json_bytes!(leaf_node)
+            group_id => to_bytes!(group_id),
+            leaf_node => to_bytes!(leaf_node)
         })
     }
 
@@ -141,9 +141,9 @@ impl<const VERSION: u16> StorageProvider<VERSION> for MlsStorage {
         proposal: &QueuedProposal,
     ) -> Result<(), Self::Error> {
         generic_insert!(self, openmls_proposals, {
-            group_id => json_bytes!(group_id),
-            proposal_ref => json_bytes!(proposal_ref),
-            proposal => json_bytes!(proposal)
+            group_id => to_bytes!(group_id),
+            proposal_ref => to_bytes!(proposal_ref),
+            proposal => to_bytes!(proposal)
         })
     }
 
@@ -282,8 +282,8 @@ impl<const VERSION: u16> StorageProvider<VERSION> for MlsStorage {
         signature_key_pair: &SignatureKeyPair,
     ) -> Result<(), Self::Error> {
         generic_insert!(self, openmls_signature_keys, {
-            public_key => json_bytes!(public_key),
-            signature_key => json_bytes!(signature_key_pair)
+            public_key => to_bytes!(public_key),
+            signature_key => to_bytes!(signature_key_pair)
         })
     }
 
@@ -296,8 +296,8 @@ impl<const VERSION: u16> StorageProvider<VERSION> for MlsStorage {
         key_pair: &HpkeKeyPair,
     ) -> Result<(), Self::Error> {
         generic_insert!(self, openmls_encryption_keys, {
-            public_key =>  json_bytes!(public_key),
-            key_pair => json_bytes!(key_pair)
+            public_key =>  to_bytes!(public_key),
+            key_pair => to_bytes!(key_pair)
         })
     }
 
@@ -313,10 +313,10 @@ impl<const VERSION: u16> StorageProvider<VERSION> for MlsStorage {
         key_pairs: &[HpkeKeyPair],
     ) -> Result<(), Self::Error> {
         generic_insert!(self, openmls_epoch_keys_pairs, {
-            group_id =>  json_bytes!(group_id),
-            epoch_id =>  json_bytes!(epoch),
+            group_id =>  to_bytes!(group_id),
+            epoch_id =>  to_bytes!(epoch),
             leaf_index => leaf_index as i32,
-            key_pairs => json_bytes!(key_pairs)
+            key_pairs => to_bytes!(key_pairs)
         })
     }
 
@@ -329,8 +329,8 @@ impl<const VERSION: u16> StorageProvider<VERSION> for MlsStorage {
         key_package: &KeyPackage,
     ) -> Result<(), Self::Error> {
         generic_insert!(self, openmls_key_packages, {
-            key_package_ref => json_bytes!(hash_ref),
-            key_package => json_bytes!(key_package)
+            key_package_ref => to_bytes!(hash_ref),
+            key_package => to_bytes!(key_package)
         })
     }
 
@@ -343,8 +343,8 @@ impl<const VERSION: u16> StorageProvider<VERSION> for MlsStorage {
         psk: &PskBundle,
     ) -> Result<(), Self::Error> {
         generic_insert!(self, openmls_psks, {
-            psk_id => json_bytes!(psk_id),
-            psk_bundle => json_bytes!(psk)
+            psk_id => to_bytes!(psk_id),
+            psk_bundle => to_bytes!(psk)
         })
     }
 
@@ -366,7 +366,7 @@ impl<const VERSION: u16> StorageProvider<VERSION> for MlsStorage {
         group_id: &GroupId,
     ) -> Result<Vec<LeafNode>, Self::Error> {
         generic_select!(self, openmls_own_leaf_nodes, leaf_node, LeafNode, {
-            group_id => group_id
+            group_id => to_bytes!(group_id)
         })
     }
     fn queued_proposal_refs<
@@ -377,7 +377,7 @@ impl<const VERSION: u16> StorageProvider<VERSION> for MlsStorage {
         group_id: &GroupId,
     ) -> Result<Vec<ProposalRef>, Self::Error> {
         generic_select!(self, openmls_proposals, proposal_ref, ProposalRef, {
-            group_id => group_id
+            group_id => to_bytes!(group_id)
         })
     }
 
@@ -393,7 +393,7 @@ impl<const VERSION: u16> StorageProvider<VERSION> for MlsStorage {
 
         let data = openmls_proposals::table
             .select((openmls_proposals::proposal_ref, openmls_proposals::proposal))
-            .filter(openmls_proposals::group_id.eq(json_bytes!(group_id)))
+            .filter(openmls_proposals::group_id.eq(to_bytes!(group_id)))
             .load::<(Vec<u8>, Vec<u8>)>(self.connection.blocking_lock().deref_mut())
             .map_err(|_| InternalError::SqliteExecuteError)?;
 
@@ -413,5 +413,181 @@ impl<const VERSION: u16> StorageProvider<VERSION> for MlsStorage {
         group_id: &GroupId,
     ) -> Result<Option<TreeSync>, Self::Error> {
         group_data_select!(self, group_id, DataType::tree)
+    }
+
+    fn group_context<
+        GroupId: openmls_traits::storage::traits::GroupId<VERSION>,
+        GroupContext: openmls_traits::storage::traits::GroupContext<VERSION>,
+    >(
+        &self,
+        group_id: &GroupId,
+    ) -> Result<Option<GroupContext>, Self::Error>
+    {
+        group_data_select!(self, group_id, DataType::context)
+    }
+
+    fn interim_transcript_hash<
+        GroupId: openmls_traits::storage::traits::GroupId<VERSION>,
+        InterimTranscriptHash: openmls_traits::storage::traits::InterimTranscriptHash<VERSION>,
+    >(
+        &self,
+        group_id: &GroupId,
+    ) -> Result<Option<InterimTranscriptHash>, Self::Error>
+    {
+        group_data_select!(self, group_id, DataType::interim_transcript_hash)
+    }
+
+    fn confirmation_tag<
+        GroupId: openmls_traits::storage::traits::GroupId<VERSION>,
+        ConfirmationTag: openmls_traits::storage::traits::ConfirmationTag<VERSION>,
+    >(
+        &self,
+        group_id: &GroupId,
+    ) -> Result<Option<ConfirmationTag>, Self::Error>
+    {
+        group_data_select!(self, group_id, DataType::confirmation_tag)
+    }
+
+    fn group_state<GroupState: openmls_traits::storage::traits::GroupState<VERSION>, GroupId: openmls_traits::storage::traits::GroupId<VERSION>>(
+        &self,
+        group_id: &GroupId,
+    ) -> Result<Option<GroupState>, Self::Error>
+    {
+        group_data_select!(self, group_id, DataType::group_state)
+    }
+
+    fn message_secrets<
+        GroupId: openmls_traits::storage::traits::GroupId<VERSION>,
+        MessageSecrets: openmls_traits::storage::traits::MessageSecrets<VERSION>,
+    >(
+        &self,
+        group_id: &GroupId,
+    ) -> Result<Option<MessageSecrets>, Self::Error>
+    {
+        group_data_select!(self, group_id, DataType::message_secrets)
+    }
+
+    fn resumption_psk_store<
+        GroupId: openmls_traits::storage::traits::GroupId<VERSION>,
+        ResumptionPskStore: openmls_traits::storage::traits::ResumptionPskStore<VERSION>,
+    >(
+        &self,
+        group_id: &GroupId,
+    ) -> Result<Option<ResumptionPskStore>, Self::Error>
+    {
+        group_data_select!(self, group_id, DataType::resumption_psk_store)
+    }
+
+    fn own_leaf_index<
+        GroupId: openmls_traits::storage::traits::GroupId<VERSION>,
+        LeafNodeIndex: openmls_traits::storage::traits::LeafNodeIndex<VERSION>,
+    >(
+        &self,
+        group_id: &GroupId,
+    ) -> Result<Option<LeafNodeIndex>, Self::Error>
+    {
+        group_data_select!(self, group_id, DataType::own_leaf_index)
+    }
+
+    fn group_epoch_secrets<
+        GroupId: openmls_traits::storage::traits::GroupId<VERSION>,
+        GroupEpochSecrets: openmls_traits::storage::traits::GroupEpochSecrets<VERSION>,
+    >(
+        &self,
+        group_id: &GroupId,
+    ) -> Result<Option<GroupEpochSecrets>, Self::Error>
+    {
+        group_data_select!(self, group_id, DataType::group_epoch_secrets)
+    }
+
+    fn signature_key_pair<
+        SignaturePublicKey: openmls_traits::storage::traits::SignaturePublicKey<VERSION>,
+        SignatureKeyPair: openmls_traits::storage::traits::SignatureKeyPair<VERSION>,
+    >(
+        &self,
+        public_key: &SignaturePublicKey,
+    ) -> Result<Option<SignatureKeyPair>, Self::Error>
+    {
+        let result_fn = || {
+            generic_select!(self, openmls_signature_keys, signature_key, SignatureKeyPair, {
+                public_key => to_bytes!(public_key)
+            })
+        };
+
+        let result = result_fn()?.into_iter().next();
+
+        return Ok(result);
+    }
+
+    fn encryption_key_pair<
+        HpkeKeyPair: openmls_traits::storage::traits::HpkeKeyPair<VERSION>,
+        EncryptionKey: openmls_traits::storage::traits::EncryptionKey<VERSION>,
+    >(
+        &self,
+        public_key: &EncryptionKey,
+    ) -> Result<Option<HpkeKeyPair>, Self::Error>
+    {
+        let result_fn = || {
+            generic_select!(self, openmls_encryption_keys, key_pair, HpkeKeyPair, {
+                public_key => to_bytes!(public_key)
+            })
+        };
+
+        let result = result_fn()?.into_iter().next();
+
+        return Ok(result);
+    }
+
+    fn encryption_epoch_key_pairs<
+        GroupId: openmls_traits::storage::traits::GroupId<VERSION>,
+        EpochKey: openmls_traits::storage::traits::EpochKey<VERSION>,
+        HpkeKeyPair: openmls_traits::storage::traits::HpkeKeyPair<VERSION>,
+    >(
+        &self,
+        group_id: &GroupId,
+        epoch: &EpochKey,
+        leaf_index: u32,
+    ) -> Result<Vec<HpkeKeyPair>, Self::Error>
+    {
+        generic_select!(self, openmls_epoch_keys_pairs, key_pairs, HpkeKeyPair, {
+            group_id => to_bytes!(group_id),
+            epoch_id => to_bytes!(epoch),
+            leaf_index => leaf_index as i32
+        })
+    }
+
+    fn key_package<
+        KeyPackageRef: openmls_traits::storage::traits::HashReference<VERSION>,
+        KeyPackage: openmls_traits::storage::traits::KeyPackage<VERSION>,
+    >(
+        &self,
+        hash_ref: &KeyPackageRef,
+    ) -> Result<Option<KeyPackage>, Self::Error>
+    {
+        let result_fn = || { 
+            generic_select!(self, openmls_key_packages, key_package, KeyPackage, {
+                key_package_ref => to_bytes!(hash_ref)
+            })
+        };
+
+        let result = result_fn()?.into_iter().next();
+
+        return Ok(result);
+    }
+
+    fn psk<PskBundle: openmls_traits::storage::traits::PskBundle<VERSION>, PskId: openmls_traits::storage::traits::PskId<VERSION>>(
+        &self,
+        psk_id: &PskId,
+    ) -> Result<Option<PskBundle>, Self::Error>
+    {
+        let result_fn = || { 
+            generic_select!(self, openmls_psks, psk_bundle, PskBundle, {
+                psk_id => to_bytes!(psk_id)
+            })
+        };
+
+        let result = result_fn()?.into_iter().next();
+
+        return Ok(result);
     }
 }
