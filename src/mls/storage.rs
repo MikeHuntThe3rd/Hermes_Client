@@ -4,7 +4,7 @@ use diesel::{
     ExpressionMethods, OptionalExtension, RunQueryDsl, insert_into,
     query_dsl::methods::{FilterDsl, SelectDsl},
 };
-use openmls_traits::storage::{StorageProvider, traits::ProposalRef};
+use openmls_traits::storage::StorageProvider;
 
 use crate::{mls::types::DataType, responses::errors::InternalError, types::Conn};
 
@@ -86,6 +86,21 @@ macro_rules! group_data_select {
             Some(s) => Ok(Some(from_bytes!(s)?)),
             None => Ok(None),
         };
+    }};
+}
+
+macro_rules! generic_delete {
+    ($self:expr, $target:ident, { $($col:ident => $val:expr),+ $(,)?}) => {{
+        use crate::db::macros::$target;
+
+        diesel::delete(
+            $target::table
+                $(.filter($target::$col.eq($val)))+
+        )
+        .execute($self.connection.blocking_lock().deref_mut())
+        .map_err(|_| InternalError::SqliteExecuteError)?;
+
+        Ok(())
     }};
 }
 
@@ -421,8 +436,7 @@ impl<const VERSION: u16> StorageProvider<VERSION> for MlsStorage {
     >(
         &self,
         group_id: &GroupId,
-    ) -> Result<Option<GroupContext>, Self::Error>
-    {
+    ) -> Result<Option<GroupContext>, Self::Error> {
         group_data_select!(self, group_id, DataType::context)
     }
 
@@ -432,8 +446,7 @@ impl<const VERSION: u16> StorageProvider<VERSION> for MlsStorage {
     >(
         &self,
         group_id: &GroupId,
-    ) -> Result<Option<InterimTranscriptHash>, Self::Error>
-    {
+    ) -> Result<Option<InterimTranscriptHash>, Self::Error> {
         group_data_select!(self, group_id, DataType::interim_transcript_hash)
     }
 
@@ -443,16 +456,17 @@ impl<const VERSION: u16> StorageProvider<VERSION> for MlsStorage {
     >(
         &self,
         group_id: &GroupId,
-    ) -> Result<Option<ConfirmationTag>, Self::Error>
-    {
+    ) -> Result<Option<ConfirmationTag>, Self::Error> {
         group_data_select!(self, group_id, DataType::confirmation_tag)
     }
 
-    fn group_state<GroupState: openmls_traits::storage::traits::GroupState<VERSION>, GroupId: openmls_traits::storage::traits::GroupId<VERSION>>(
+    fn group_state<
+        GroupState: openmls_traits::storage::traits::GroupState<VERSION>,
+        GroupId: openmls_traits::storage::traits::GroupId<VERSION>,
+    >(
         &self,
         group_id: &GroupId,
-    ) -> Result<Option<GroupState>, Self::Error>
-    {
+    ) -> Result<Option<GroupState>, Self::Error> {
         group_data_select!(self, group_id, DataType::group_state)
     }
 
@@ -462,8 +476,7 @@ impl<const VERSION: u16> StorageProvider<VERSION> for MlsStorage {
     >(
         &self,
         group_id: &GroupId,
-    ) -> Result<Option<MessageSecrets>, Self::Error>
-    {
+    ) -> Result<Option<MessageSecrets>, Self::Error> {
         group_data_select!(self, group_id, DataType::message_secrets)
     }
 
@@ -473,8 +486,7 @@ impl<const VERSION: u16> StorageProvider<VERSION> for MlsStorage {
     >(
         &self,
         group_id: &GroupId,
-    ) -> Result<Option<ResumptionPskStore>, Self::Error>
-    {
+    ) -> Result<Option<ResumptionPskStore>, Self::Error> {
         group_data_select!(self, group_id, DataType::resumption_psk_store)
     }
 
@@ -484,8 +496,7 @@ impl<const VERSION: u16> StorageProvider<VERSION> for MlsStorage {
     >(
         &self,
         group_id: &GroupId,
-    ) -> Result<Option<LeafNodeIndex>, Self::Error>
-    {
+    ) -> Result<Option<LeafNodeIndex>, Self::Error> {
         group_data_select!(self, group_id, DataType::own_leaf_index)
     }
 
@@ -495,8 +506,7 @@ impl<const VERSION: u16> StorageProvider<VERSION> for MlsStorage {
     >(
         &self,
         group_id: &GroupId,
-    ) -> Result<Option<GroupEpochSecrets>, Self::Error>
-    {
+    ) -> Result<Option<GroupEpochSecrets>, Self::Error> {
         group_data_select!(self, group_id, DataType::group_epoch_secrets)
     }
 
@@ -506,8 +516,7 @@ impl<const VERSION: u16> StorageProvider<VERSION> for MlsStorage {
     >(
         &self,
         public_key: &SignaturePublicKey,
-    ) -> Result<Option<SignatureKeyPair>, Self::Error>
-    {
+    ) -> Result<Option<SignatureKeyPair>, Self::Error> {
         let result_fn = || {
             generic_select!(self, openmls_signature_keys, signature_key, SignatureKeyPair, {
                 public_key => to_bytes!(public_key)
@@ -525,8 +534,7 @@ impl<const VERSION: u16> StorageProvider<VERSION> for MlsStorage {
     >(
         &self,
         public_key: &EncryptionKey,
-    ) -> Result<Option<HpkeKeyPair>, Self::Error>
-    {
+    ) -> Result<Option<HpkeKeyPair>, Self::Error> {
         let result_fn = || {
             generic_select!(self, openmls_encryption_keys, key_pair, HpkeKeyPair, {
                 public_key => to_bytes!(public_key)
@@ -547,8 +555,7 @@ impl<const VERSION: u16> StorageProvider<VERSION> for MlsStorage {
         group_id: &GroupId,
         epoch: &EpochKey,
         leaf_index: u32,
-    ) -> Result<Vec<HpkeKeyPair>, Self::Error>
-    {
+    ) -> Result<Vec<HpkeKeyPair>, Self::Error> {
         generic_select!(self, openmls_epoch_keys_pairs, key_pairs, HpkeKeyPair, {
             group_id => to_bytes!(group_id),
             epoch_id => to_bytes!(epoch),
@@ -562,9 +569,8 @@ impl<const VERSION: u16> StorageProvider<VERSION> for MlsStorage {
     >(
         &self,
         hash_ref: &KeyPackageRef,
-    ) -> Result<Option<KeyPackage>, Self::Error>
-    {
-        let result_fn = || { 
+    ) -> Result<Option<KeyPackage>, Self::Error> {
+        let result_fn = || {
             generic_select!(self, openmls_key_packages, key_package, KeyPackage, {
                 key_package_ref => to_bytes!(hash_ref)
             })
@@ -575,12 +581,14 @@ impl<const VERSION: u16> StorageProvider<VERSION> for MlsStorage {
         return Ok(result);
     }
 
-    fn psk<PskBundle: openmls_traits::storage::traits::PskBundle<VERSION>, PskId: openmls_traits::storage::traits::PskId<VERSION>>(
+    fn psk<
+        PskBundle: openmls_traits::storage::traits::PskBundle<VERSION>,
+        PskId: openmls_traits::storage::traits::PskId<VERSION>,
+    >(
         &self,
         psk_id: &PskId,
-    ) -> Result<Option<PskBundle>, Self::Error>
-    {
-        let result_fn = || { 
+    ) -> Result<Option<PskBundle>, Self::Error> {
+        let result_fn = || {
             generic_select!(self, openmls_psks, psk_bundle, PskBundle, {
                 psk_id => to_bytes!(psk_id)
             })
@@ -589,5 +597,202 @@ impl<const VERSION: u16> StorageProvider<VERSION> for MlsStorage {
         let result = result_fn()?.into_iter().next();
 
         return Ok(result);
+    }
+
+    fn remove_proposal<
+        GroupId: openmls_traits::storage::traits::GroupId<VERSION>,
+        ProposalRef: openmls_traits::storage::traits::ProposalRef<VERSION>,
+    >(
+        &self,
+        group_id: &GroupId,
+        proposal_ref: &ProposalRef,
+    ) -> Result<(), Self::Error> {
+        generic_delete!(self, openmls_proposals, {
+            group_id => to_bytes!(group_id),
+            proposal_ref => to_bytes!(proposal_ref)
+        })
+    }
+
+    fn delete_own_leaf_nodes<GroupId: openmls_traits::storage::traits::GroupId<VERSION>>(
+        &self,
+        group_id: &GroupId,
+    ) -> Result<(), Self::Error> {
+        generic_delete!(self, openmls_own_leaf_nodes, {
+            group_id => to_bytes!(group_id)
+        })
+    }
+
+    fn delete_group_config<GroupId: openmls_traits::storage::traits::GroupId<VERSION>>(
+        &self,
+        group_id: &GroupId,
+    ) -> Result<(), Self::Error> {
+        generic_delete!(self, openmls_group_data, {
+            group_id => to_bytes!(group_id),
+            data_type => DataType::join_group_config
+        })
+    }
+
+    fn delete_tree<GroupId: openmls_traits::storage::traits::GroupId<VERSION>>(
+        &self,
+        group_id: &GroupId,
+    ) -> Result<(), Self::Error> {
+        generic_delete!(self, openmls_group_data, {
+            group_id => to_bytes!(group_id),
+            data_type => DataType::tree
+        })
+    }
+
+    fn delete_confirmation_tag<GroupId: openmls_traits::storage::traits::GroupId<VERSION>>(
+        &self,
+        group_id: &GroupId,
+    ) -> Result<(), Self::Error> {
+        generic_delete!(self, openmls_group_data, {
+            group_id => to_bytes!(group_id),
+            data_type => DataType::confirmation_tag
+        })
+    }
+
+    fn delete_group_state<GroupId: openmls_traits::storage::traits::GroupId<VERSION>>(
+        &self,
+        group_id: &GroupId,
+    ) -> Result<(), Self::Error> {
+        generic_delete!(self, openmls_group_data, {
+            group_id => to_bytes!(group_id),
+            data_type => DataType::group_state
+        })
+    }
+
+    fn delete_context<GroupId: openmls_traits::storage::traits::GroupId<VERSION>>(
+        &self,
+        group_id: &GroupId,
+    ) -> Result<(), Self::Error> {
+        generic_delete!(self, openmls_group_data, {
+            group_id => to_bytes!(group_id),
+            data_type => DataType::context
+        })
+    }
+
+    fn delete_interim_transcript_hash<
+        GroupId: openmls_traits::storage::traits::GroupId<VERSION>,
+    >(
+        &self,
+        group_id: &GroupId,
+    ) -> Result<(), Self::Error> {
+        generic_delete!(self, openmls_group_data, {
+            group_id => to_bytes!(group_id),
+            data_type => DataType::interim_transcript_hash
+        })
+    }
+
+    fn delete_message_secrets<GroupId: openmls_traits::storage::traits::GroupId<VERSION>>(
+        &self,
+        group_id: &GroupId,
+    ) -> Result<(), Self::Error> {
+        generic_delete!(self, openmls_group_data, {
+            group_id => to_bytes!(group_id),
+            data_type => DataType::message_secrets
+        })
+    }
+
+    fn delete_all_resumption_psk_secrets<
+        GroupId: openmls_traits::storage::traits::GroupId<VERSION>,
+    >(
+        &self,
+        group_id: &GroupId,
+    ) -> Result<(), Self::Error> {
+        generic_delete!(self, openmls_group_data, {
+            group_id => to_bytes!(group_id),
+            data_type => DataType::resumption_psk_store
+        })
+    }
+
+    fn delete_own_leaf_index<GroupId: openmls_traits::storage::traits::GroupId<VERSION>>(
+        &self,
+        group_id: &GroupId,
+    ) -> Result<(), Self::Error> {
+        generic_delete!(self, openmls_group_data, {
+            group_id => to_bytes!(group_id),
+            data_type => DataType::own_leaf_index
+        })
+    }
+
+    fn delete_group_epoch_secrets<GroupId: openmls_traits::storage::traits::GroupId<VERSION>>(
+        &self,
+        group_id: &GroupId,
+    ) -> Result<(), Self::Error> {
+        generic_delete!(self, openmls_group_data, {
+            group_id => to_bytes!(group_id),
+            data_type => DataType::group_epoch_secrets
+        })
+    }
+
+    fn clear_proposal_queue<
+        GroupId: openmls_traits::storage::traits::GroupId<VERSION>,
+        ProposalRef: openmls_traits::storage::traits::ProposalRef<VERSION>,
+    >(
+        &self,
+        group_id: &GroupId,
+    ) -> Result<(), Self::Error> {
+        generic_delete!(self, openmls_proposals, {
+            group_id => to_bytes!(group_id),
+        })
+    }
+
+    fn delete_signature_key_pair<
+        SignaturePublicKey: openmls_traits::storage::traits::SignaturePublicKey<VERSION>,
+    >(
+        &self,
+        public_key: &SignaturePublicKey,
+    ) -> Result<(), Self::Error> {
+        generic_delete!(self, openmls_signature_keys, {
+            public_key => to_bytes!(public_key)
+        })
+    }
+
+    fn delete_encryption_key_pair<
+        EncryptionKey: openmls_traits::storage::traits::EncryptionKey<VERSION>,
+    >(
+        &self,
+        public_key: &EncryptionKey,
+    ) -> Result<(), Self::Error> {
+        generic_delete!(self, openmls_encryption_keys, {
+            public_key => to_bytes!(public_key)
+        })
+    }
+
+    fn delete_encryption_epoch_key_pairs<
+        GroupId: openmls_traits::storage::traits::GroupId<VERSION>,
+        EpochKey: openmls_traits::storage::traits::EpochKey<VERSION>,
+    >(
+        &self,
+        group_id: &GroupId,
+        epoch: &EpochKey,
+        leaf_index: u32,
+    ) -> Result<(), Self::Error> {
+        generic_delete!(self, openmls_epoch_keys_pairs, {
+            group_id => to_bytes!(group_id),
+            epoch_id => to_bytes!(epoch),
+            leaf_index => leaf_index as i32
+        })
+    }
+
+    fn delete_key_package<
+        KeyPackageRef: openmls_traits::storage::traits::HashReference<VERSION>,
+    >(
+        &self,
+        hash_ref: &KeyPackageRef,
+    ) -> Result<(), Self::Error> {
+        generic_delete!(self, openmls_key_packages, {
+            key_package_ref => to_bytes!(hash_ref)
+        })
+    }
+
+    fn delete_psk<PskKey: openmls_traits::storage::traits::PskId<VERSION>>(
+        &self,
+        psk_id: &PskKey,
+    ) -> Result<(), Self::Error> {
+        generic_delete!(self, openmls_psks, {
+            psk_id => to_bytes!(psk_id)
+        })
     }
 }

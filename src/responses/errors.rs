@@ -14,6 +14,7 @@ pub enum InternalError {
     ReqwestInputBufferFull,
     ReqwestResponseNotFound,
     SqliteExecuteError,
+    RandomNumberGenerationFaliure,
 }
 
 impl<K> From<InternalError> for Result<K, String> {
@@ -70,6 +71,9 @@ impl From<InternalError> for String {
             }
             InternalError::SqliteExecuteError => {
                 resp_obj.msg = String::from("sqlite failed to execute an internal query");
+            }
+            InternalError::RandomNumberGenerationFaliure => {
+                resp_obj.msg = String::from("random numnber generation failed");
             }
         }
 
