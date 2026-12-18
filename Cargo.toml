@@ -7,17 +7,25 @@ edition = "2024"
 reqwest = { version = "0.13", features = ["json"] }
 serde = { version = "1", features = ["derive"] }
 tower = { version = "0.5.3", features = ["buffer", "limit"] }
-wasmtimer = { version = "0.4.5", features = ["tokio"] }
 diesel = { version = "2.4", features = ["sqlite"] }
 time = { version = "0.3.55", features = ["serde"] }
 openmls_traits = "=0.6.0"
 diesel_migrations = "2.4"
-serde-saphyr = "2.2.0"
+serde-saphyr = "3.1.0"
 serde_json = "1.0.151"
 web-time = "1.1.0"
 dashmap = "6.2.1"
 bytes = "1.12.2"
 http = "1.6.0"
+hkdf = "=0.13.0"
+sha2 = "=0.11.3"
+hmac = "=0.13.0"
+hpke = { version = "=0.15.3", default-features = false, features = ["alloc", "chacha", "x25519"] }
+rand_core = "=0.10.1"
+aead = "=0.6.1"
+chacha20poly1305 = "=0.11.0"
+rand_chacha = "=0.10.0"
+ed25519-dalek = "=3.0.0"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 openmls = "=0.9.2"

@@ -1,5 +1,3 @@
-use crate::responses::errors::InternalError;
-
 pub mod envelope;
 pub mod errors;
 

@@ -73,10 +73,10 @@ pub unsafe extern "C" fn submit_call(input_ptr: *const u8, input_len: usize) -> 
                 None => return 0,
             };
 
-            let output = match sender.try_send((random_number, inp)) {
-                Err(e) => return 0,
+            match sender.try_send((random_number, inp)) {
+                Err(_e) => return 0,
                 _ => {}
-            };
+            }
 
             1
         }
