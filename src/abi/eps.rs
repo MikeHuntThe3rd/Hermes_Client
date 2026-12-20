@@ -1,19 +1,47 @@
 use diesel::{Connection, RunQueryDsl, SqliteConnection};
 use diesel_migrations::MigrationHarness;
 use getrandom::u64;
+use serde::Deserialize;
 use tokio::sync::{Mutex, mpsc};
 
 use crate::{
-    abi::routing::router,
-    async_runtime::{CALL_SENDER, spawn},
-    responses::errors::InternalError,
-    types::{GLOBAL_STORE, InternalStringBuffer, MIGRATIONS},
+    abi::routing::router, async_runtime::{CALL_SENDER, spawn}, responses::errors::InternalError, types::{GLOBAL_STORE, InternalStringBuffer, MIGRATIONS, State},
 };
 use core::slice;
 use std::{panic::catch_unwind, sync::Arc};
 
+#[derive(Deserialize)]
+struct InitData {
+    pub as_url: String,
+    pub ds_url: String,
+}
+
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn init() -> u64 {
+pub unsafe extern "C" fn init(input_ptr: *const u8, input_len: usize) -> u64 {
+    let input_res = catch_unwind(|| {
+        let bytes = if input_ptr.is_null() {
+            &[][..]
+        } else {
+            unsafe { slice::from_raw_parts(input_ptr, input_len) }
+        };
+
+        String::from_utf8_lossy(bytes).to_string()
+    });
+
+    let input: InitData = match input_res {
+        Ok(k) => {
+            match serde_saphyr::from_str(&k) {
+                Ok(kk) => kk,
+                Err(_) =>{
+                    return 0;
+                }
+            }
+        },
+        Err(_) => {
+            return 0;
+        }
+    };
+
     let (sender, receiver) = mpsc::channel::<(u64, String)>(1000);
 
     let mut sqlite_conn: SqliteConnection = match SqliteConnection::establish("file:prod.db") {
@@ -31,7 +59,11 @@ pub unsafe extern "C" fn init() -> u64 {
         return 0;
     }
 
-    spawn(router(receiver, Arc::new(Mutex::new(sqlite_conn))));
+    spawn(router(receiver, Arc::new(State {
+        sqlite_conn: Mutex::new(sqlite_conn),
+        as_url: input.as_url,
+        ds_url: input.ds_url
+    })));
 
     match CALL_SENDER.set(sender) {
         Err(_) => {
