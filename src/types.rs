@@ -23,3 +23,9 @@ pub struct RawResponse {
     pub headers: http::HeaderMap,
     pub body: Option<bytes::Bytes>,
 }
+
+pub struct State {
+    pub sqlite_conn: Conn,
+    pub as_url: String,
+    pub ds_url: String,
+}
