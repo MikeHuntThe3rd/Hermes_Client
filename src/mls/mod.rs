@@ -1,5 +1,5 @@
 mod crypto;
-mod provider;
+pub mod provider;
 mod rand;
 mod storage;
 mod types;

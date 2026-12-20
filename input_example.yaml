@@ -15,6 +15,7 @@ Login:
 SignUp:
   - FunctionName: "SignUp"
   - Paramaters:
+      -key: "String"
       -nickname: "String"
       -username: "String"
       -password: "String"
