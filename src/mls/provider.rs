@@ -5,14 +5,14 @@ use crate::{
     types::Conn,
 };
 
-pub struct MlsProvider<'c> {
+pub struct MlsProvider {
     rng: MlsRand,
     crypto: MlsCrypto,
-    storage: MlsStorage<'c>,
+    storage: MlsStorage,
 }
 
-impl<'c> MlsProvider<'c> {
-    pub fn new(conn: &'c Conn) -> Self {
+impl MlsProvider {
+    pub fn new(conn: &'static Conn) -> Self {
         return MlsProvider {
             rng: MlsRand::new(),
             crypto: MlsCrypto::new(),
@@ -21,10 +21,10 @@ impl<'c> MlsProvider<'c> {
     }
 }
 
-impl<'c> OpenMlsProvider for MlsProvider<'c> {
+impl OpenMlsProvider for MlsProvider {
     type RandProvider = MlsRand;
     type CryptoProvider = MlsCrypto;
-    type StorageProvider = MlsStorage<'c>;
+    type StorageProvider = MlsStorage;
 
     fn rand(&self) -> &Self::RandProvider {
         return &self.rng;

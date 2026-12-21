@@ -104,17 +104,17 @@ macro_rules! generic_delete {
     }};
 }
 
-pub struct MlsStorage<'c> {
-    connection: &'c Conn,
+pub struct MlsStorage {
+    connection: &'static Conn,
 }
 
-impl<'c> MlsStorage<'c> {
-    pub fn new(conn: &Conn) -> MlsStorage<'_> {
+impl MlsStorage {
+    pub fn new(conn: &'static Conn) -> MlsStorage {
         return MlsStorage { connection: conn };
     }
 }
 
-impl<'c, const VERSION: u16> StorageProvider<VERSION> for MlsStorage<'c> {
+impl<const VERSION: u16> StorageProvider<VERSION> for MlsStorage {
     type Error = InternalError;
 
     fn write_mls_join_config<

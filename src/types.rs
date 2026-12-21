@@ -1,16 +1,27 @@
 #![allow(warnings)]
 
 use dashmap::DashMap;
-use diesel::SqliteConnection;
+use diesel::{Connection, SqliteConnection};
 use diesel_migrations::{EmbeddedMigrations, embed_migrations};
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock};
 use tokio::sync::Mutex;
 
+use crate::{
+    https_client::RLClient,
+    mls::provider::{self, MlsProvider},
+};
+
 pub static GLOBAL_STORE: LazyLock<DashMap<u64, String>> = LazyLock::new(|| DashMap::new());
+
+pub static SQLITE_CONNECTION: LazyLock<Mutex<SqliteConnection>> = LazyLock::new(|| {
+    Mutex::new(SqliteConnection::establish("file:prod.db").expect("database connection must exist"))
+});
 
 pub const MIGRATIONS: EmbeddedMigrations = embed_migrations!();
 
 pub type Conn = Mutex<SqliteConnection>;
+
+pub type State = Arc<StateData>;
 
 #[repr(C)]
 pub struct InternalStringBuffer {
@@ -24,8 +35,9 @@ pub struct RawResponse {
     pub body: Option<bytes::Bytes>,
 }
 
-pub struct State {
-    pub sqlite_conn: Conn,
+pub struct StateData {
+    pub https_client: RLClient,
+    pub mls_provider: MlsProvider,
     pub as_url: String,
     pub ds_url: String,
 }

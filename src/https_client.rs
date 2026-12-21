@@ -6,7 +6,7 @@ use uuid::Uuid;
 
 use crate::{responses::errors::InternalError, types::RawResponse};
 
-pub static HTTPS_CLIENT: LazyLock<RLClient> = LazyLock::new(|| RLClient::new());
+// pub static HTTPS_CLIENT: LazyLock<RLClient> = LazyLock::new(|| RLClient::new());
 
 #[derive(Clone)]
 pub struct RLClient {

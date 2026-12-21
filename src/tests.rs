@@ -1,22 +1,30 @@
-use std::{
-    str::FromStr,
-    sync::{Arc, LazyLock},
-};
+use std::{str::FromStr, sync::Arc};
 
 use crate::{
-    abi::routing::route, https_client::HTTPS_CLIENT, responses::errors::InternalError,
-    types::MIGRATIONS,
+    abi::routing::route,
+    https_client::RLClient,
+    mls::provider::MlsProvider,
+    responses::errors::InternalError,
+    types::{MIGRATIONS, SQLITE_CONNECTION, StateData},
 };
 use diesel::{Connection, ExpressionMethods, QueryDsl, RunQueryDsl, SqliteConnection};
 use diesel_migrations::MigrationHarness;
 use reqwest::{Method, Request, StatusCode, Url};
-use tokio::sync::Mutex;
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), tokio::test)]
 async fn fn_call() {
     let conn = SqliteConnection::establish("file:dev.db").expect("db connection must succeed");
-    let output = route(String::from(""), Arc::new(Mutex::new(conn))).await;
+    let output = route(
+        String::from(""),
+        Arc::new(StateData {
+            https_client: RLClient::new(),
+            mls_provider: MlsProvider::new(&SQLITE_CONNECTION),
+            as_url: String::new(),
+            ds_url: String::new(),
+        }),
+    )
+    .await;
 
     match output {
         Ok(k) => {
@@ -74,9 +82,7 @@ fn db_ops() {
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), tokio::test)]
 async fn reqwest() {
-    LazyLock::force(&HTTPS_CLIENT);
-
-    let mut client_instance = HTTPS_CLIENT.clone();
+    let mut client_instance = RLClient::new();
 
     let get_req = Request::new(
         Method::GET,
