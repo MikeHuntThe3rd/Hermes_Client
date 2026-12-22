@@ -6,6 +6,9 @@ use crate::responses::envelope::ResponseEnvelope;
 #[derive(Debug)]
 pub enum InternalError {
     FnNotFound,
+    BodyNotFound,
+    SelfNotFound,
+    SelfAlreadyExists,
     ResultNotFound,
     ConversionError,
     ReqwestReceiveError,
@@ -15,6 +18,11 @@ pub enum InternalError {
     ReqwestResponseNotFound,
     SqliteExecuteError,
     RandomNumberGenerationFaliure,
+    KeyPackageGenerationFaliure,
+    MlsGroupCreationFaliure,
+    DsOperationFaliure,
+    AsOperationFaliure,
+    RandomnessFaliure,
 }
 
 impl<K> From<InternalError> for Result<K, String> {
@@ -74,6 +82,35 @@ impl From<InternalError> for String {
             }
             InternalError::RandomNumberGenerationFaliure => {
                 resp_obj.msg = String::from("random numnber generation failed");
+            }
+            InternalError::KeyPackageGenerationFaliure => {
+                resp_obj.msg = String::from("generating key package failed");
+            }
+            InternalError::SelfNotFound => {
+                resp_obj.msg = String::from("self couldnt be found");
+            }
+            InternalError::MlsGroupCreationFaliure => {
+                resp_obj.msg = String::from("mls group creation failed internally");
+            }
+            InternalError::DsOperationFaliure => {
+                resp_obj.msg = String::from(
+                    "a request to the api of the distribution service resulted in a faliure",
+                );
+            }
+            InternalError::AsOperationFaliure => {
+                resp_obj.msg = String::from(
+                    "a request to the api of the authentication service resulted in a faliure",
+                );
+            }
+            InternalError::SelfAlreadyExists => {
+                resp_obj.msg =
+                    String::from("only one device is allowed to log in / sign up on this device");
+            }
+            InternalError::BodyNotFound => {
+                resp_obj.msg = String::from("no body was found but is expected");
+            }
+            InternalError::RandomnessFaliure => {
+                resp_obj.msg = String::from("random number generation falied internally");
             }
         }
 

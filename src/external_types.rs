@@ -4,6 +4,15 @@ use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
+impl From<PrivilegeT> for String {
+    fn from(value: PrivilegeT) -> Self {
+        return match value {
+            PrivilegeT::Consumer => String::from("Consumer"),
+            PrivilegeT::Proprietor => String::from("Proprietor"),
+        };
+    }
+}
+
 #[derive(Serialize, Deserialize, PartialEq)]
 pub enum TokenType {
     Access,

@@ -14,11 +14,10 @@ use reqwest::{Method, Request, StatusCode, Url};
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), tokio::test)]
 async fn fn_call() {
-    let conn = SqliteConnection::establish("file:dev.db").expect("db connection must succeed");
     let output = route(
         String::from(""),
         Arc::new(StateData {
-            https_client: RLClient::new(),
+            https_client: Mutex::new(RLClient::new()),
             mls_provider: MlsProvider::new(&SQLITE_CONNECTION),
             as_url: String::new(),
             ds_url: String::new(),
@@ -50,7 +49,7 @@ fn db_ops() {
         .expect("migrations are expected to succeed");
 
     diesel::insert_into(users)
-        .values((id.eq("asd"), nickname.eq("asd")))
+        .values((user_id.eq("asd"), device_id.eq("asd"), nickname.eq("asd")))
         .execute(&mut conn)
         .expect("basic insert must succeed");
 

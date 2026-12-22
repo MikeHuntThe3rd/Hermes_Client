@@ -1,5 +1,7 @@
 use serde::Serialize;
 
+use crate::responses::errors::InternalError;
+
 #[derive(Serialize)]
 pub struct ResponseEnvelope<T>
 where
@@ -9,6 +11,12 @@ where
     pub msg: String,
     pub data: Option<T>,
 }
+
+pub const OK_ENVELOPE: Result<ResponseEnvelope<()>, InternalError> = Ok(ResponseEnvelope {
+    success: true,
+    msg: String::new(),
+    data: None,
+});
 
 impl<T> From<ResponseEnvelope<T>> for String
 where

@@ -17,6 +17,9 @@ pub static SQLITE_CONNECTION: LazyLock<Mutex<SqliteConnection>> = LazyLock::new(
     Mutex::new(SqliteConnection::establish("file:prod.db").expect("database connection must exist"))
 });
 
+pub static B64: base64::engine::general_purpose::GeneralPurpose =
+    base64::engine::general_purpose::URL_SAFE_NO_PAD;
+
 pub const MIGRATIONS: EmbeddedMigrations = embed_migrations!();
 
 pub type Conn = Mutex<SqliteConnection>;
@@ -36,7 +39,7 @@ pub struct RawResponse {
 }
 
 pub struct StateData {
-    pub https_client: RLClient,
+    pub https_client: Mutex<RLClient>,
     pub mls_provider: MlsProvider,
     pub as_url: String,
     pub ds_url: String,

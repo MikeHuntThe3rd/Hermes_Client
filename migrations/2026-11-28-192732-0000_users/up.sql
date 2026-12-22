@@ -1,5 +1,8 @@
 CREATE TABLE users (
-  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  device_id TEXT NOT NULL,
   nickname TEXT NOT NULL,
-  pfp TEXT
+  private_key BLOB,
+  pfp TEXT DEFAULT NULL,
+  PRIMARY KEY (user_id, device_id)
 );

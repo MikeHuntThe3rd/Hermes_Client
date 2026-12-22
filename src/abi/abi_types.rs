@@ -306,7 +306,7 @@ pub struct LoginData {
     pub id: Uuid,
     pub nickname: String,
     pub privilege: String,
-    pub profile_picture: Uuid,
+    pub profile_picture: Option<Uuid>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -314,7 +314,9 @@ pub struct SignUpData {
     pub id: Uuid,
     pub nickname: String,
     pub privilege: String,
-    pub profile_picture: Uuid,
+    pub profile_picture: Option<Uuid>,
+    pub access_token: String,
+    pub refresh_token: String,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -328,7 +330,7 @@ pub struct InviteNewUserData {
 pub struct FriendRequestEntry {
     pub user_id: Uuid,
     pub nickname: String,
-    pub profile_picture: Uuid,
+    pub profile_picture: Option<Uuid>,
 }
 
 #[derive(Debug, Clone, Serialize)]

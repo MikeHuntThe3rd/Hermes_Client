@@ -5,7 +5,12 @@ use serde::Deserialize;
 use tokio::sync::mpsc;
 
 use crate::{
-    abi::routing::router, async_runtime::{CALL_SENDER, spawn}, https_client::RLClient, mls::provider::MlsProvider, responses::errors::InternalError, types::{GLOBAL_STORE, InternalStringBuffer, MIGRATIONS, SQLITE_CONNECTION, State, StateData},
+    abi::routing::router,
+    async_runtime::{CALL_SENDER, spawn},
+    https_client::RLClient,
+    mls::provider::MlsProvider,
+    responses::errors::InternalError,
+    types::{GLOBAL_STORE, InternalStringBuffer, MIGRATIONS, SQLITE_CONNECTION, StateData},
 };
 use core::slice;
 use std::{panic::catch_unwind, sync::Arc};
@@ -55,7 +60,7 @@ pub unsafe extern "C" fn init(input_ptr: *const u8, input_len: usize) -> u64 {
     spawn(router(
         receiver,
         Arc::new(StateData {
-            https_client: RLClient::new(),
+            https_client: Mutex::new(RLClient::new()),
             mls_provider: MlsProvider::new(&SQLITE_CONNECTION),
             as_url: input.as_url,
             ds_url: input.ds_url,

@@ -12,6 +12,7 @@ time = { version = "0.3.55", features = ["serde"] }
 openmls_traits = "=0.6.0"
 diesel_migrations = "2.4"
 serde-saphyr = "3.1.0"
+base64 = "0.23.1"
 serde_json = "1.0.151"
 web-time = "1.1.0"
 dashmap = "6.2.1"

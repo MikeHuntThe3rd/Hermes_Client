@@ -146,24 +146,21 @@ diesel::table! {
 }
 
 diesel::table! {
-    users (id) {
-        id -> Text,
+    users (user_id, device_id) {
+        user_id -> Text,
+        device_id -> Text,
         nickname -> Text,
+        private_key -> Nullable<Binary>,
         pfp -> Nullable<Text>,
     }
 }
 
 diesel::joinable!(channels -> guilds (guild_id));
 diesel::joinable!(dm_invites -> dms (dm_id));
-diesel::joinable!(dm_invites -> users (recipient));
 diesel::joinable!(dm_messages -> dms (dm_id));
-diesel::joinable!(dm_messages -> users (user_id));
 diesel::joinable!(guild_invites -> guilds (guild_id));
-diesel::joinable!(guild_invites -> users (recipient));
 diesel::joinable!(guild_members -> guilds (guild_id));
-diesel::joinable!(guild_members -> users (member_id));
 diesel::joinable!(guild_messages -> channels (channel_id));
-diesel::joinable!(guild_messages -> users (user_id));
 
 diesel::allow_tables_to_appear_in_same_query!(
     channels,

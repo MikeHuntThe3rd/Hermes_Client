@@ -26,7 +26,7 @@ pub async fn route(input: String, state: State) -> Result<String, String> {
     return match input_obj.FunctionName.as_str() {
         "Setup" => to_string_result(setup().await),
         "Signup" => {
-            to_string_result(signup(state, Params::try_from(&input_obj)?).await)
+            to_string_result(signup(state, &Params::try_from(input_obj)?).await)
         }
         "Shutdown" => InternalError::FnNotFound.into(),
         _ => InternalError::FnNotFound.into(),

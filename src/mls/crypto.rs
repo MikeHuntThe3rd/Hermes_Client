@@ -9,6 +9,7 @@ use openmls::prelude::{
     HpkeConfig, HpkeKdfType, HpkeKemType, HpkeKeyPair, HpkePrivateKey, OpenMlsCrypto,
     SignatureScheme,
 };
+use openmls_traits::signatures::SignerError;
 use sha2::{Digest, Sha256};
 
 use crate::mls::rand::RngCrypto;
@@ -398,5 +399,22 @@ impl OpenMlsCrypto for MlsCrypto {
             private: HpkePrivateKey::from(private.to_bytes().to_vec()),
             public: public.to_bytes().to_vec(),
         });
+    }
+}
+
+pub struct PublicED25519Wrapper(pub SigningKey);
+
+impl openmls_traits::signatures::Signer for PublicED25519Wrapper {
+    fn signature_scheme(&self) -> SignatureScheme {
+        return SignatureScheme::ED25519;
+    }
+
+    fn sign(&self, payload: &[u8]) -> Result<Vec<u8>, SignerError> {
+        return Ok(self
+            .0
+            .try_sign(payload)
+            .map_err(|_| SignerError::SigningError)?
+            .to_bytes()
+            .to_vec());
     }
 }
