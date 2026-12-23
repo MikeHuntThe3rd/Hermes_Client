@@ -14,6 +14,7 @@ use crate::responses::errors::InternalError;
 pub struct Yaml
 {
     pub FunctionName: String,
+    pub Access: Option<String>,
     pub Params: String,
 }
 

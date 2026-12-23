@@ -187,6 +187,12 @@ pub struct MailboxInput {
     pub payload: String,
 }
 
+#[derive(Serialize)]
+pub struct CreateDevice {
+    pub public_key: String,
+    pub device_name: String,
+}
+
 // ===== output types =====
 
 #[derive(Deserialize)]

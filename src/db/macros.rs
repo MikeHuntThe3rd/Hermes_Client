@@ -150,7 +150,7 @@ diesel::table! {
         user_id -> Text,
         device_id -> Text,
         nickname -> Text,
-        private_key -> Nullable<Binary>,
+        certificate -> Nullable<Binary>,
         pfp -> Nullable<Text>,
     }
 }

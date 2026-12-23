@@ -1,8 +1,8 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::responses::errors::InternalError;
 
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize)]
 pub struct ResponseEnvelope<T>
 where
     T: Serialize,

@@ -16,6 +16,7 @@ SignUp:
 
 InviteNewUser:
   - FunctionName: "InviteNewUser"
+  - Access: "access jwt"
   - Parameters: '{"privilegeLevel": "Consumer"}'
 
 # RELATIONS
@@ -47,10 +48,12 @@ RemoveRelation:
 
 CreateDirectMessage:
   - FunctionName: "CreateDirectMessage"
+  - Access: "access jwt"
   - Parameters: '{"memberId": "Uuid"}'
 
 DirectMessageInvites:
   - FunctionName: "DirectMessageInvites"
+  - Access: "access jwt"
   - Parameters: '{"limit": 2, "cursor": "Optional cursor"}'
 
 ManageDirectMessageInvites:

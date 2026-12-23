@@ -1,12 +1,64 @@
 use dashmap::DashMap;
-use reqwest::Client;
-use std::sync::{Arc, LazyLock};
+use http::{HeaderMap, HeaderName, HeaderValue, Method, header::AUTHORIZATION};
+use reqwest::{Client, Request, Url};
+use serde::Serialize;
+use std::{str::FromStr, sync::Arc};
 use tokio::sync::mpsc;
 use uuid::Uuid;
 
 use crate::{responses::errors::InternalError, types::RawResponse};
 
-// pub static HTTPS_CLIENT: LazyLock<RLClient> = LazyLock::new(|| RLClient::new());
+pub struct RequestBuilder<T: Serialize> {
+    request: Request,
+    headers: Vec<(HeaderName, String)>,
+    body: Option<T>,
+}
+
+impl<T: Serialize> RequestBuilder<T> {
+    pub fn new(method: Method, url: String) -> Result<Self, InternalError> {
+        return Ok(RequestBuilder {
+            request: Request::new(
+                method,
+                Url::from_str(&url).map_err(|_| InternalError::ConversionError)?,
+            ),
+            headers: Vec::new(),
+            body: None,
+        });
+    }
+
+    pub fn bearer(self, bearer: String) -> Self {
+        return self.set_header(AUTHORIZATION, format!("Bearer {}", bearer));
+    }
+
+    pub fn set_header(mut self, key: HeaderName, value: String) -> Self {
+        self.headers.push((key, value));
+        return self;
+    }
+
+    pub fn set_body(mut self, value: T) -> Self {
+        self.body = Some(value);
+        return self;
+    }
+
+    pub fn build(mut self) -> Result<Request, InternalError> {
+        let headers = self.request.headers_mut();
+        for (key, val) in self.headers {
+            headers.insert(
+                key,
+                HeaderValue::from_str(&val).map_err(|_| InternalError::ConversionError)?,
+            );
+        }
+        let body = self.request.body_mut();
+        if let Some(value) = self.body {
+            *body = Some(
+                serde_json::to_string(&value)
+                    .map_err(|_| InternalError::ConversionError)?
+                    .into(),
+            );
+        }
+        return Ok(self.request);
+    }
+}
 
 #[derive(Clone)]
 pub struct RLClient {
