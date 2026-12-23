@@ -24,6 +24,7 @@ pub enum InternalError {
     FaliureResponse,
     RandomnessFaliure,
     KeyPackageValidationFaliure,
+    InitializationFaliure,
 }
 
 impl<K> From<InternalError> for Result<K, String> {
@@ -111,6 +112,9 @@ impl From<InternalError> for String {
             }
             InternalError::MlsGroupInfoNotFound => {
                 resp_obj.msg = String::from("group info couldn't be found");
+            }
+            InternalError::InitializationFaliure => {
+                resp_obj.msg = String::from("self user failed to initialize");
             }
         }
 

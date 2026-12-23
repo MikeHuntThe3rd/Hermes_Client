@@ -3,14 +3,9 @@
 use dashmap::DashMap;
 use diesel::{Connection, SqliteConnection};
 use diesel_migrations::{EmbeddedMigrations, embed_migrations};
-use uuid::Uuid;
 use std::sync::{Arc, LazyLock};
 use tokio::sync::{Mutex, OnceCell};
-
-use crate::{
-    https_client::RLClient,
-    mls::provider::{self, MlsProvider},
-};
+use uuid::Uuid;
 
 use crate::{
     https_client::RLClient,
@@ -54,8 +49,9 @@ pub struct StateData {
 }
 
 pub struct SelfUser {
-  pub user_id: Uuid,
-  pub device_id: Uuid,
-  pub nickname: String,
-  pub private_key: [u8; 32],
+    pub user_id: Uuid,
+    pub device_id: Uuid,
+    pub nickname: String,
+    pub private_key: [u8; 32],
+    pub certificate: Vec<u8>,
 }

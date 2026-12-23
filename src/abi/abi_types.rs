@@ -13,13 +13,14 @@ use uuid::Uuid;
 // InviteNewUser ............................... InviteNewUserData
 // SendFriendRequest, ManageFriendRequests,
 // SetRelation, RemoveRelation,
-// CreateDirectMessage, ManageDirectMessageInvites,
+// ManageDirectMessageInvites,
 // RemoveDirectMessage, CreateMessage, EditMessage,
 // GuildInvite, ManageGuildInvites, CreateGuild,
 // UpdateGuild, RemoveGuild, RemoveGuildMember,
 // CreateChannel, UpdateChannel, RemoveChannel,
 // CreateGuildMessage, UpdateGuildMessage,
 // UserUpdate, RemoveUser ...................... EmptyData
+// CreateDirectMessage ......................... CreateDirectMessageData
 // FriendRequests .............................. FriendRequestsData
 // FriendsList ................................. FriendsListData
 // DirectMessageInvites ........................ DirectMessageInvitesData
@@ -43,6 +44,8 @@ use uuid::Uuid;
 pub struct LoginParams {
     pub username: String,
     pub password: String,
+    pub private_key: String,
+    pub certificate: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -51,13 +54,11 @@ pub struct SignUpParams {
     pub nickname: String,
     pub username: String,
     pub password: String,
-    #[serde(default)]
-    pub profilePicture: Option<Uuid>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct InviteNewUserParams {
-    pub priviligeLevel: String,
+    pub privilege_level: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -65,14 +66,15 @@ pub struct UserUpdateParams {
     pub nickname: String,
     pub username: String,
     pub password: String,
-    pub profilePicture: Uuid,
+    #[serde(default)]
+    pub profile_picture: Option<Uuid>,
 }
 
 // ---- Relations --------------------------------------------------------------
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct SendFriendRequestParams {
-    pub userId: Uuid,
+    pub user_id: Uuid,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -84,7 +86,7 @@ pub struct FriendRequestsParams {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct ManageFriendRequestsParams {
-    pub userId: Uuid,
+    pub user_id: Uuid,
     pub accept: bool,
 }
 
@@ -97,24 +99,26 @@ pub struct FriendsListParams {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct SetRelationParams {
-    pub userId: Uuid,
+    pub user_id: Uuid,
     pub state: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct RemoveRelationParams {
-    pub userId: Uuid,
+    pub user_id: Uuid,
 }
 
 // ---- Direct messages --------------------------------------------------------
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct CreateDirectMessageParams {
-    pub memberId: Uuid,
+    pub member_id: Uuid,
+    pub access: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct DirectMessageInvitesParams {
+    pub access: String,
     pub limit: u32,
     #[serde(default)]
     pub cursor: Option<String>,
@@ -122,8 +126,9 @@ pub struct DirectMessageInvitesParams {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct ManageDirectMessageInvitesParams {
-    pub userId: Uuid,
+    pub user_id: Uuid,
     pub accept: bool,
+    pub access: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -135,21 +140,21 @@ pub struct DirectMessagesParams {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct RemoveDirectMessageParams {
-    pub dmId: Uuid,
+    pub dm_id: Uuid,
 }
 
 // ---- DM messages ------------------------------------------------------------
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct CreateMessageParams {
-    pub dmId: Uuid,
+    pub dm_id: Uuid,
     pub message: String,
-    pub fileIds: Vec<Uuid>,
+    pub file_ids: Vec<Uuid>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct MessagesParams {
-    pub dmId: Uuid,
+    pub dm_id: Uuid,
     pub limit: u32,
     #[serde(default)]
     pub cursor: Option<String>,
@@ -157,19 +162,18 @@ pub struct MessagesParams {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct EditMessageParams {
-    pub dmId: Uuid,
-    pub messageId: i64,
+    pub dm_id: Uuid,
+    pub message_id: i64,
     pub message: String,
-    pub fileIds: Vec<Uuid>,
+    pub file_ids: Vec<Uuid>,
 }
 
 // ---- Guilds -----------------------------------------------------------------
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct GuildInviteParams {
-    /// Spelled `guilId` in the spec; rename the field if that is a typo.
-    pub guilId: Uuid,
-    pub userId: Uuid,
+    pub guild_id: Uuid,
+    pub user_id: Uuid,
     pub rank: String,
 }
 
@@ -182,14 +186,14 @@ pub struct GuildInvitesParams {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct ManageGuildInvitesParams {
-    pub inviteId: Uuid,
+    pub invite_id: Uuid,
     pub accept: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct CreateGuildParams {
     pub name: String,
-    pub guildPicture: Uuid,
+    pub guild_picture: Uuid,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -203,17 +207,17 @@ pub struct GuildsParams {
 #[derive(Debug, Clone, Deserialize)]
 pub struct UpdateGuildParams {
     pub name: String,
-    pub guildPicture: Uuid,
+    pub guild_picture: Uuid,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct RemoveGuildParams {
-    pub guildId: Uuid,
+    pub guild_id: Uuid,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct GuildMembersParams {
-    pub guildId: Uuid,
+    pub guild_id: Uuid,
     pub limit: u32,
     #[serde(default)]
     pub cursor: Option<String>,
@@ -221,22 +225,22 @@ pub struct GuildMembersParams {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct RemoveGuildMemberParams {
-    pub guildId: Uuid,
-    pub memberId: Uuid,
+    pub guild_id: Uuid,
+    pub member_id: Uuid,
 }
 
 // ---- Channels ---------------------------------------------------------------
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct CreateChannelParams {
-    pub guildId: Uuid,
+    pub guild_id: Uuid,
     pub name: String,
     pub category: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct ChannelsParams {
-    pub guildId: Uuid,
+    pub guild_id: Uuid,
     pub limit: u32,
     #[serde(default)]
     pub cursor: Option<String>,
@@ -244,31 +248,31 @@ pub struct ChannelsParams {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct UpdateChannelParams {
-    pub guildId: Uuid,
-    pub channelId: Uuid,
+    pub guild_id: Uuid,
+    pub channel_id: Uuid,
     pub name: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct RemoveChannelParams {
-    pub guildId: Uuid,
-    pub channelId: Uuid,
+    pub guild_id: Uuid,
+    pub channel_id: Uuid,
 }
 
 // ---- Guild messages ---------------------------------------------------------
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct CreateGuildMessageParams {
-    pub guildId: Uuid,
-    pub channelId: Uuid,
+    pub guild_id: Uuid,
+    pub channel_id: Uuid,
     pub message: String,
-    pub fileIds: Vec<Uuid>,
+    pub file_ids: Vec<Uuid>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct GuildMessagesParams {
-    pub guildId: Uuid,
-    pub channelId: Uuid,
+    pub guild_id: Uuid,
+    pub channel_id: Uuid,
     pub limit: u32,
     #[serde(default)]
     pub cursor: Option<String>,
@@ -276,11 +280,11 @@ pub struct GuildMessagesParams {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct UpdateGuildMessageParams {
-    pub guildId: Uuid,
-    pub channelId: Uuid,
-    pub messageId: i64,
+    pub guild_id: Uuid,
+    pub channel_id: Uuid,
+    pub message_id: i64,
     pub message: String,
-    pub fileIds: Vec<Uuid>,
+    pub file_ids: Vec<Uuid>,
 }
 
 // ---- Objects ----------------------------------------------------------------
@@ -292,7 +296,7 @@ pub struct UploadObjectParams {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct PullObjectParams {
-    pub objectId: Uuid,
+    pub object_id: Uuid,
 }
 
 // ============================================================================
@@ -307,6 +311,9 @@ pub struct LoginData {
     pub nickname: String,
     pub privilege: String,
     pub profile_picture: Option<Uuid>,
+    pub access_token: String,
+    pub refresh_token: String,
+    pub certificate: String,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -317,11 +324,13 @@ pub struct SignUpData {
     pub profile_picture: Option<Uuid>,
     pub access_token: String,
     pub refresh_token: String,
+    pub private_key: String,
+    pub certificate: String,
 }
 
 #[derive(Debug, Clone, Serialize)]
 pub struct InviteNewUserData {
-    pub jwt: String,
+    pub access: String,
 }
 
 // ---- Relations --------------------------------------------------------------
@@ -343,7 +352,7 @@ pub struct FriendRequestsData {
 pub struct FriendEntry {
     pub user_id: Uuid,
     pub nickname: String,
-    pub profile_picture: Uuid,
+    pub profile_picture: Option<Uuid>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -353,6 +362,11 @@ pub struct FriendsListData {
 }
 
 // ---- Direct messages --------------------------------------------------------
+
+#[derive(Debug, Clone, Serialize)]
+pub struct CreateDirectMessageData {
+    pub group_id: Uuid,
+}
 
 #[derive(Debug, Clone, Serialize)]
 pub struct DirectMessageInviteEntry {
@@ -365,6 +379,7 @@ pub struct DirectMessageInviteEntry {
 pub struct DirectMessageInvitesData {
     pub cursor: String,
     pub pages: Vec<DirectMessageInviteEntry>,
+    pub access: String,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -430,7 +445,7 @@ pub struct GuildsData {
 pub struct GuildMemberEntry {
     pub user_id: Uuid,
     pub nickname: String,
-    pub profile_picture: Uuid,
+    pub profile_picture: Option<Uuid>,
     pub rank: String,
 }
 

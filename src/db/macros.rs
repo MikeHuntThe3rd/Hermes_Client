@@ -31,6 +31,7 @@ diesel::table! {
         id -> Text,
         user_a -> Nullable<Text>,
         user_b -> Nullable<Text>,
+        epoch -> Integer,
     }
 }
 

@@ -101,11 +101,11 @@ pub struct KeyPackageInput {
 
 #[derive(Serialize)]
 pub struct StrippedUser {
-    nickname: String,
-    username: String,
-    password: String,
-    pfp: String,
-    home_ds: String,
+    pub nickname: String,
+    pub username: String,
+    pub password: String,
+    pub pfp: String,
+    pub home_ds: String,
 }
 
 #[derive(Serialize)]
@@ -132,16 +132,9 @@ pub struct KeyPkgClaimInput {
 }
 
 #[derive(Serialize)]
-pub struct GroupMemberElement {
-    pub user_id: Uuid,
-    pub device_id: Uuid,
-}
-
-#[derive(Serialize)]
 pub struct NewGroupInput {
     pub id: Uuid,
     pub group_info: String,
-    pub memeber_hints: Vec<GroupMemberElement>,
 }
 
 #[derive(Serialize)]
@@ -153,7 +146,7 @@ pub struct GroupProposalInput {
 #[derive(Serialize)]
 pub struct WelcomeElement {
     pub recipient_user: Uuid,
-    pub recipient_device: Uuid,
+    pub recipient_device: Option<Uuid>,
     pub welcome: String,
 }
 
@@ -169,8 +162,6 @@ pub struct CommitInput {
     pub commit: String,
     pub group_info: String,
     pub welcomes: Vec<WelcomeElement>,
-    pub add_hints: Vec<HintElement>,
-    pub remove_hints: Vec<HintElement>,
 }
 
 #[derive(Serialize)]
@@ -239,19 +230,19 @@ pub struct IntermediateKeys {
 
 #[derive(Deserialize)]
 pub struct UserProfile {
-    user_id: Uuid,
-    nickname: String,
-    pfp: Option<String>,
-    home_ds: Uuid,
+    pub user_id: Uuid,
+    pub nickname: String,
+    pub pfp: Option<String>,
+    pub home_ds: Uuid,
 }
 
 #[derive(Deserialize)]
 pub struct Devices {
-    device_id: Uuid,
-    user_id: Uuid,
-    sig_pubkey: String,
-    created_at: i64,
-    revoked: bool,
+    pub device_id: Uuid,
+    pub user_id: Uuid,
+    pub sig_pubkey: String,
+    pub created_at: i64,
+    pub revoked: bool,
 }
 
 #[derive(Deserialize)]
@@ -281,10 +272,10 @@ pub struct Ds {
 
 #[derive(Deserialize)]
 pub struct SignedDsList {
-    ds: Vec<Ds>,
-    iat: i64,
-    key_id: String,
-    signature: String,
+    pub ds: Vec<Ds>,
+    pub iat: i64,
+    pub key_id: String,
+    pub signature: String,
 }
 
 #[derive(Deserialize)]

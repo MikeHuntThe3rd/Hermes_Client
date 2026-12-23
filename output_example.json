@@ -17,8 +17,11 @@
     "data": {
       "id": "Uuid",
       "nickname": "String",
-      "privilage": "String",
-      "profile_picture": "Uuid"
+      "privilege": "String",
+      "profile_picture": "Optional Uuid",
+      "access_token": "String",
+      "refresh_token": "String",
+      "certificate": "String"
     }
   },
 
@@ -28,8 +31,12 @@
     "data": {
       "id": "Uuid",
       "nickname": "String",
-      "privilage": "String",
-      "profile_picture": "Uuid"
+      "privilege": "String",
+      "profile_picture": "Optional Uuid",
+      "access_token": "String",
+      "refresh_token": "String",
+      "private_key": "String",
+      "certificate": "String"
     }
   },
 
@@ -37,7 +44,7 @@
     "success": "(bool)",
     "msg": "(string) non null comment (the string can still be empty)",
     "data": {
-      "jwt": "String"
+      "access": "String"
     }
   },
 
@@ -56,7 +63,7 @@
         {
           "user_id": "Uuid",
           "nickname": "String",
-          "profile_picture": "Uuid"
+          "profile_picture": "Optional Uuid"
         }
       ]
     }
@@ -77,7 +84,7 @@
         {
           "user_id": "Uuid",
           "nickname": "String",
-          "profile_picture": "Uuid"
+          "profile_picture": "Optional Uuid"
         }
       ]
     }
@@ -98,7 +105,9 @@
   "CreateDirectMessage": {
     "success": "(bool)",
     "msg": "(string) non null comment (the string can still be empty)",
-    "data": {}
+    "data": {
+      "group_id": "Uuid"
+    }
   },
 
   "DirectMessageInvites": {
@@ -112,7 +121,8 @@
           "direct_message_id": "Uuid",
           "recipient": "Uuid"
         }
-      ]
+      ],
+      "access": "String"
     }
   },
 
@@ -242,7 +252,7 @@
         {
           "user_id": "Uuid",
           "nickname": "string",
-          "profile_picture": "Uuid",
+          "profile_picture": "Optional Uuid",
           "rank": "User"
         }
       ]

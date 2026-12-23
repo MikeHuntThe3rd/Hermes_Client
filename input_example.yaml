@@ -1,172 +1,169 @@
 Setup:
   - FunctionName: "Setup"
-  - Parameters: '{}'
+  - Parameters: "{}"
 
 Shutdown:
   - FunctionName: "Shutdown"
-  - Parameters: '{}'
+  - Parameters: "{}"
 
 Login:
   - FunctionName: "Login"
-  - Parameters: '{"username": "String", "password": "String"}'
+  - Parameters: '{"username": "String", "password": "String", "private_key": "String", "certificate": "String"}'
 
 SignUp:
   - FunctionName: "SignUp"
-  - Parameters: '{"key": "String", "nickname": "String", "username": "String", "password": "String", "profilePicture": "Optional Uuid"}'
+  - Parameters: '{"key": "String", "nickname": "String", "username": "String", "password": "String"}'
 
 InviteNewUser:
   - FunctionName: "InviteNewUser"
-  - Access: "access jwt"
-  - Parameters: '{"privilegeLevel": "Consumer"}'
+  - Parameters: '{"privilege_level": "Consumer"}'
 
 # RELATIONS
 SendFriendRequest:
   - FunctionName: "SendFriendRequest"
-  - Parameters: '{"userId": "Uuid"}'
+  - Parameters: '{"user_id": "Uuid"}'
 
 FriendRequests:
   - FunctionName: "FriendRequests"
-  - Parameters: '{"limit": 2, "cursor": "String"}'
+  - Parameters: '{"limit": 2, "cursor": "Optional String"}'
 
 ManageFriendRequests:
   - FunctionName: "ManageFriendRequests"
-  - Parameters: '{"userId": "Uuid", "accept": true}'
+  - Parameters: '{"user_id": "Uuid", "accept": true}'
 
 FriendsList:
   - FunctionName: "FriendsList"
-  - Parameters: '{"limit": 2, "cursor": "String"}'
+  - Parameters: '{"limit": 2, "cursor": "Optional String"}'
 
 SetRelation:
   - FunctionName: "SetRelation"
-  - Parameters: '{"userId": "Uuid", "state": "String"}'
+  - Parameters: '{"user_id": "Uuid", "state": "String"}'
 
 RemoveRelation:
   - FunctionName: "RemoveRelation"
-  - Parameters: '{"userId": "Uuid"}'
+  - Parameters: '{"user_id": "Uuid"}'
 
 # DMS
 
 CreateDirectMessage:
   - FunctionName: "CreateDirectMessage"
-  - Access: "access jwt"
-  - Parameters: '{"memberId": "Uuid"}'
+  - Parameters: '{"member_id": "Uuid", "access": "jwt"}'
 
 DirectMessageInvites:
   - FunctionName: "DirectMessageInvites"
-  - Access: "access jwt"
-  - Parameters: '{"limit": 2, "cursor": "Optional cursor"}'
+  - Parameters: '{"limit": 50, "cursor": "Optional String", "access": "jwt"}'
 
 ManageDirectMessageInvites:
   - FunctionName: "ManageDirectMessageInvites"
-  - Parameters: '{"userId": "Uuid", "accept": true}'
+  - Parameters: '{"user_id": "Uuid", "accept": true, "access": "jwt"}'
 
 DirectMessages:
   - FunctionName: "DirectMessages"
-  - Parameters: '{"limit": 2, "cursor": "String"}'
+  - Parameters: '{"limit": 2, "cursor": "Optional String"}'
 
 RemoveDirectMessage:
   - FunctionName: "RemoveDirectMessage"
-  - Parameters: '{"dmId": "Uuid"}'
+  - Parameters: '{"dm_id": "Uuid"}'
 
 # DMS, MESSAGES
 
 CreateMessage:
   - FunctionName: "CreateMessage"
-  - Parameters: '{"dmId": "Uuid", "message": "String", "fileIds": ["Uuid"]}'
+  - Parameters: '{"dm_id": "Uuid", "message": "String", "file_ids": ["Uuid"]}'
 
 Messages:
   - FunctionName: "Messages"
-  - Parameters: '{"dmId": "Uuid", "limit": 2, "cursor": "String"}'
+  - Parameters: '{"dm_id": "Uuid", "limit": 2, "cursor": "Optional String"}'
 
 EditMessage:
   - FunctionName: "EditMessage"
-  - Parameters: '{"dmId": "Uuid", "messageId": 1, "message": "String", "fileIds": ["Uuid"]}'
+  - Parameters: '{"dm_id": "Uuid", "message_id": 1, "message": "String", "file_ids": ["Uuid"]}'
 
 # GUILDS
 
 GuildInvite:
   - FunctionName: "GuildInvite"
-  - Parameters: '{"guilId": "Uuid", "userId": "Uuid", "rank": "User"}'
+  - Parameters: '{"guild_id": "Uuid", "user_id": "Uuid", "rank": "User"}'
 
 GuildInvites:
   - FunctionName: "GuildInvites"
-  - Parameters: '{"limit": 2, "cursor": "Optional cursor"}'
+  - Parameters: '{"limit": 2, "cursor": "Optional String"}'
 
 ManageGuildInvites:
   - FunctionName: "ManageGuildInvites"
-  - Parameters: '{"inviteId": "Uuid", "accept": true}'
+  - Parameters: '{"invite_id": "Uuid", "accept": true}'
 
 CreateGuild:
   - FunctionName: "CreateGuild"
-  - Parameters: '{"name": "String", "guildPicture": "Uuid"}'
+  - Parameters: '{"name": "String", "guild_picture": "Uuid"}'
 
 Guilds:
   - FunctionName: "Guilds"
-  - Parameters: '{"limit": 2, "cursor": "Optional cursor"}'
+  - Parameters: '{"limit": 2, "cursor": "Optional String"}'
 
 UpdateGuild:
   - FunctionName: "UpdateGuild"
-  - Parameters: '{"name": "String", "guildPicture": "Uuid"}'
+  - Parameters: '{"name": "String", "guild_picture": "Uuid"}'
 
 RemoveGuild:
   - FunctionName: "RemoveGuild"
-  - Parameters: '{"guildId": "Uuid"}'
+  - Parameters: '{"guild_id": "Uuid"}'
 
 GuildMembers:
   - FunctionName: "GuildMembers"
-  - Parameters: '{"guildId": "Uuid", "limit": 2, "cursor": "String"}'
+  - Parameters: '{"guild_id": "Uuid", "limit": 2, "cursor": "Optional String"}'
 
 RemoveGuildMember:
   - FunctionName: "RemoveGuildMember"
-  - Parameters: '{"guildId": "Uuid", "memberId": "Uuid"}'
+  - Parameters: '{"guild_id": "Uuid", "member_id": "Uuid"}'
 
 # GUILDS, CHANNELS
 
 CreateChannel:
   - FunctionName: "CreateChannel"
-  - Parameters: '{"guildId": "Uuid", "name": "String", "category": "String"}'
+  - Parameters: '{"guild_id": "Uuid", "name": "String", "category": "String"}'
 
 Channels:
   - FunctionName: "Channels"
-  - Parameters: '{"guildId": "Uuid", "limit": 2, "cursor": "String"}'
+  - Parameters: '{"guild_id": "Uuid", "limit": 2, "cursor": "Optional String"}'
 
 UpdateChannel:
   - FunctionName: "UpdateChannel"
-  - Parameters: '{"guildId": "Uuid", "channelId": "Uuid", "name": "String"}'
+  - Parameters: '{"guild_id": "Uuid", "channel_id": "Uuid", "name": "String"}'
 
 RemoveChannel:
   - FunctionName: "RemoveChannel"
-  - Parameters: '{"guildId": "Uuid", "channelId": "Uuid"}'
+  - Parameters: '{"guild_id": "Uuid", "channel_id": "Uuid"}'
 
 # GUILDS, MESSAGES
 CreateGuildMessage:
   - FunctionName: "CreateGuildMessage"
-  - Parameters: '{"guildId": "Uuid", "channelId": "Uuid", "message": "String", "fileIds": ["Uuid"]}'
+  - Parameters: '{"guild_id": "Uuid", "channel_id": "Uuid", "message": "String", "file_ids": ["Uuid"]}'
 
 GuildMessages:
   - FunctionName: "GuildMessages"
-  - Parameters: '{"guildId": "Uuid", "channelId": "Uuid", "limit": 2, "cursor": "String"}'
+  - Parameters: '{"guild_id": "Uuid", "channel_id": "Uuid", "limit": 2, "cursor": "Optional String"}'
 
 UpdateGuildMessage:
   - FunctionName: "UpdateGuildMessage"
-  - Parameters: '{"guildId": "Uuid", "channelId": "Uuid", "messageId": 1, "message": "String", "fileIds": ["Uuid"]}'
+  - Parameters: '{"guild_id": "Uuid", "channel_id": "Uuid", "message_id": 1, "message": "String", "file_ids": ["Uuid"]}'
 
 # USERS
 
 UserUpdate:
   - FunctionName: "UserUpdate"
-  - Parameters: '{"nickname": "String", "username": "String", "password": "String", "profilePicture": "Uuid"}'
+  - Parameters: '{"nickname": "String", "username": "String", "password": "String", "profile_picture": "Optional Uuid"}'
 
 RemoveUser:
   - FunctionName: "RemoveUser"
-  - Parameters: '{}'
+  - Parameters: "{}"
 
 # OBJECTS
 
 UploadObject:
   - FunctionName: "UploadObject"
-  - Parameters: '{"bytes": "String"}'
+  - Parameters: '{"bytes": [0, 255]}'
 
 PullObject:
   - FunctionName: "PullObject"
-  - Parameters: '{"objectId": "Uuid"}'
+  - Parameters: '{"object_id": "Uuid"}'
