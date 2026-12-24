@@ -25,6 +25,7 @@ pub enum InternalError {
     RandomnessFaliure,
     KeyPackageValidationFaliure,
     InitializationFaliure,
+    MlsGroupMergeFaliure,
 }
 
 impl<K> From<InternalError> for Result<K, String> {
@@ -115,6 +116,9 @@ impl From<InternalError> for String {
             }
             InternalError::InitializationFaliure => {
                 resp_obj.msg = String::from("self user failed to initialize");
+            }
+            InternalError::MlsGroupMergeFaliure => {
+                resp_obj.msg = String::from("an mls group failed to merge a pending commit");
             }
         }
 

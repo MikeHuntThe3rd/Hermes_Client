@@ -40,6 +40,18 @@ use uuid::Uuid;
 
 // ---- Users ------------------------------------------------------------------
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RefreshParams {
+    pub refresh_tkn: String
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DsTokenParams {
+    pub access: String,
+    pub ds_id: Uuid,
+    pub device_id: Uuid
+}
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct LoginParams {
     pub username: String,
@@ -314,6 +326,12 @@ pub struct LoginData {
     pub access_token: String,
     pub refresh_token: String,
     pub certificate: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DsTokenData {
+    pub token: String,
+    pub expires_at: i64
 }
 
 #[derive(Debug, Clone, Serialize)]

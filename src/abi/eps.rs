@@ -2,7 +2,7 @@ use diesel::RunQueryDsl;
 use diesel_migrations::MigrationHarness;
 use getrandom::u64;
 use serde::Deserialize;
-use tokio::sync::mpsc;
+use tokio::sync::{Mutex, mpsc};
 
 use crate::{
     abi::routing::router,

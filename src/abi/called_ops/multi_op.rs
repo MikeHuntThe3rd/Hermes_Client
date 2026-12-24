@@ -21,15 +21,15 @@ use crate::{
     abi::{
         Params,
         abi_types::{
-            CreateDirectMessageData, CreateDirectMessageParams, LoginData, LoginParams, SignUpData,
-            SignUpParams,
+            CreateDirectMessageData, CreateDirectMessageParams, DsTokenData, DsTokenParams,
+            LoginData, LoginParams, RefreshParams, SignUpData, SignUpParams,
         },
         called_ops::parse_response,
     },
     db::macros::{dms, users},
     external_types::{
-        CommitInput, CreateDevice, DeviceCredential, Devices, KeyPkgClaimInput,
-        KeyPkgsClaimElementResp, LoginCred, NewGroupInput, SignupCred, UserTokenObj,
+        CommitInput, CreateDevice, DeviceCredential, Devices, DsCreds, KeyPkgClaimInput,
+        KeyPkgsClaimElementResp, LoginCred, NewGroupInput, SignupCred, TokenPair, UserTokenObj,
         WelcomeElement,
     },
     https_client::RequestBuilder,
@@ -124,6 +124,57 @@ pub async fn signup(
     });
 }
 
+pub async fn refresh(
+    state: State,
+    params: &Params<RefreshParams>,
+) -> Result<ResponseEnvelope<TokenPair>, InternalError> {
+    let refresh_request = RequestBuilder::<RefreshParams>::new(
+        Method::POST,
+        format!("{}/auth/refresh", state.as_url),
+    )?
+    .set_body(params.deref().clone())
+    .build()?;
+    let refresh_response = state
+        .https_client
+        .lock()
+        .await
+        .exec(refresh_request)
+        .await?;
+    let refresh_data: TokenPair = parse_response(StatusCode::OK, refresh_response)?;
+
+    return Ok(ResponseEnvelope {
+        success: true,
+        msg: String::new(),
+        data: Some(refresh_data),
+    });
+}
+
+pub async fn mint_ds_token(
+    state: State,
+    params: &Params<DsTokenParams>,
+) -> Result<ResponseEnvelope<DsTokenData>, InternalError> {
+    let ds_token_request =
+        RequestBuilder::<DsCreds>::new(Method::POST, format!("{}/auth/ds-token", state.as_url))?
+            .bearer(params.access.clone())
+            .set_body(DsCreds {
+                ds_id: params.ds_id,
+                device_id: params.device_id,
+            })
+            .build()?;
+    let ds_token_response = state
+        .https_client
+        .lock()
+        .await
+        .exec(ds_token_request)
+        .await?;
+    let ds_token_data: DsTokenData = parse_response(StatusCode::OK, ds_token_response)?;
+
+    return Ok(ResponseEnvelope {
+        success: true,
+        msg: String::new(),
+        data: Some(ds_token_data),
+    });
+}
 pub async fn login(
     state: State,
     params: &Params<LoginParams>,
@@ -181,7 +232,10 @@ pub async fn login(
     let same_devices: Vec<&String> = remote_devices.intersection(&local_devices).collect();
 
     let (device_id, cert) = if let Some(same_device) = same_devices.into_iter().next() {
-        (Uuid::from_str(same_device).map_err(|_| InternalError::ConversionError)?, None)
+        (
+            Uuid::from_str(same_device).map_err(|_| InternalError::ConversionError)?,
+            None,
+        )
     } else {
         let device_request =
             RequestBuilder::<CreateDevice>::new(Method::POST, format!("{}/devices", state.as_url))?
@@ -363,6 +417,10 @@ pub async fn create_dm(
     if commit_response.status != StatusCode::CREATED {
         return Err(InternalError::FaliureResponse);
     }
+
+    group
+        .merge_pending_commit(&state.mls_provider)
+        .map_err(|_| InternalError::MlsGroupMergeFaliure)?;
 
     diesel::insert_into(dms::table)
         .values(dms::user_a.eq(slf.user_id.to_string()))
